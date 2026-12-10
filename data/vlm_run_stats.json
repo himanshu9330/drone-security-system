@@ -1,0 +1,25 @@
+{
+  "attempted": 3,
+  "succeeded": 0,
+  "failed_by_error": {
+    "rate_limited": 3
+  },
+  "cache_hits": 0,
+  "total_latency_s": 4.859355099964887,
+  "average_latency_s": 1.619785033321629,
+  "circuit_breaker_tripped": true,
+  "ignored_detections": 0,
+  "filtered_low_conf": 0,
+  "filtered_small_box": 0,
+  "filtered_blocklist": 0,
+  "persons_without_tiling": 7,
+  "persons_with_tiling": 11,
+  "frames_without_vlm": 13,
+  "raw_tracks": 3,
+  "merged_tracks": 3,
+  "merges": 0,
+  "raw_detections_by_label": {
+    "person": 11,
+    "car": 6
+  }
+}

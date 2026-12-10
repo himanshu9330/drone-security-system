@@ -1,0 +1,26 @@
+[
+  {
+    "time": "2026-12-10T12:00:20",
+    "rule_id": "restricted_zone",
+    "severity": "critical",
+    "message": "Person in red in restricted zone back yard, 12:00."
+  },
+  {
+    "time": "2026-12-10T12:05:00",
+    "rule_id": "altitude_violation",
+    "severity": "medium",
+    "message": "Drone altitude 150 m outside limits (5-120 m), 12:05."
+  },
+  {
+    "time": "2026-12-10T14:00:00",
+    "rule_id": "low_battery",
+    "severity": "medium",
+    "message": "Drone battery low (10%), 14:00."
+  },
+  {
+    "time": "2026-12-10T14:01:00",
+    "rule_id": "loitering",
+    "severity": "medium",
+    "message": "Person loitering at garage, 14:01."
+  }
+]

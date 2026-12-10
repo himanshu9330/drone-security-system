@@ -1,0 +1,12 @@
+base_url: "https://openrouter.ai/api/v1"
+timeout_s: 45
+max_retries: 2
+backoff_seconds: [2, 5]
+min_call_interval_s: 1.0
+max_image_side: 768
+jpeg_quality: 80
+max_completion_tokens: 800
+reasoning:
+  enabled: false
+use_json_schema: true
+cache_dir: "data/vlm_cache"

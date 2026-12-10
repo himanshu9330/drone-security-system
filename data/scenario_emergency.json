@@ -1,0 +1,146 @@
+{
+  "scenario_id": "emergency",
+  "date": "2026-12-10",
+  "frames": [
+    {
+      "frame_id": "E001",
+      "time": "03:00:00",
+      "text": "blue truck at back yard",
+      "telemetry": {
+        "lat": 20.2961,
+        "lon": 85.8245,
+        "altitude_m": 30.0,
+        "battery_pct": 85,
+        "location": "back_yard",
+        "status": "monitoring",
+        "heading_deg": 180
+      }
+    },
+    {
+      "frame_id": "E002",
+      "time": "12:00:00",
+      "text": "person in red jacket at back yard",
+      "telemetry": {
+        "lat": 20.2962,
+        "lon": 85.8246,
+        "altitude_m": 30.0,
+        "battery_pct": 81,
+        "location": "back_yard",
+        "status": "monitoring",
+        "heading_deg": 90
+      }
+    },
+    {
+      "frame_id": "E003",
+      "time": "12:00:20",
+      "text": "person in red jacket at back yard",
+      "telemetry": {
+        "lat": 20.2962,
+        "lon": 85.8246,
+        "altitude_m": 30.0,
+        "battery_pct": 80,
+        "location": "back_yard",
+        "status": "monitoring",
+        "heading_deg": 90
+      }
+    },
+    {
+      "frame_id": "E004",
+      "time": "12:05:00",
+      "text": "no objects",
+      "telemetry": {
+        "lat": 20.2963,
+        "lon": 85.8247,
+        "altitude_m": 150.0,
+        "battery_pct": 78,
+        "location": "perimeter",
+        "status": "monitoring",
+        "heading_deg": 90
+      }
+    },
+    {
+      "frame_id": "E005",
+      "time": "12:06:00",
+      "text": "no objects",
+      "telemetry": {
+        "lat": 20.2963,
+        "lon": 85.8247,
+        "altitude_m": 30.0,
+        "battery_pct": 76,
+        "location": "perimeter",
+        "status": "monitoring",
+        "heading_deg": 90
+      }
+    },
+    {
+      "frame_id": "E006",
+      "time": "14:00:00",
+      "text": "person in grey hoodie at garage",
+      "telemetry": {
+        "lat": 20.2964,
+        "lon": 85.8248,
+        "altitude_m": 30.0,
+        "battery_pct": 10,
+        "location": "garage",
+        "status": "monitoring",
+        "heading_deg": 270
+      }
+    },
+    {
+      "frame_id": "E007",
+      "time": "14:00:30",
+      "text": "person in grey hoodie at garage",
+      "telemetry": {
+        "lat": 20.2964,
+        "lon": 85.8248,
+        "altitude_m": 30.0,
+        "battery_pct": 10,
+        "location": "garage",
+        "status": "monitoring",
+        "heading_deg": 270
+      }
+    },
+    {
+      "frame_id": "E008",
+      "time": "14:01:00",
+      "text": "person in grey hoodie at garage",
+      "telemetry": {
+        "lat": 20.2964,
+        "lon": 85.8248,
+        "altitude_m": 30.0,
+        "battery_pct": 10,
+        "location": "garage",
+        "status": "monitoring",
+        "heading_deg": 270
+      }
+    },
+    {
+      "frame_id": "E009",
+      "time": "14:01:30",
+      "text": "person in grey hoodie at garage",
+      "telemetry": {
+        "lat": 20.2964,
+        "lon": 85.8248,
+        "altitude_m": 30.0,
+        "battery_pct": 10,
+        "location": "garage",
+        "status": "monitoring",
+        "heading_deg": 270
+      }
+    },
+    {
+      "frame_id": "E010",
+      "time": "14:02:30",
+      "text": "no objects",
+      "telemetry": {
+        "lat": 20.2960,
+        "lon": 85.8244,
+        "altitude_m": 5.0,
+        "battery_pct": 10,
+        "location": "main_gate",
+        "status": "returning",
+        "heading_deg": 0
+      }
+    }
+  ]
+}

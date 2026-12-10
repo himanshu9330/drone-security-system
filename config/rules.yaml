@@ -1,0 +1,65 @@
+night_hours:
+  start: "22:00"
+  end: "05:00"
+
+presence_gap_seconds: 45
+
+entry_zones:
+  - main_gate
+
+loitering:
+  dwell_seconds: 60
+  labels:
+    - person
+
+restricted_zone:
+  labels:
+    - person
+  min_frames: 2
+
+fire_smoke_hazard:
+  window_frames: 3
+  min_hazard_frames: 2
+  high_confidence_threshold: 0.85
+  rearm_clear_frames: 5
+
+hazard_heuristic:
+  flame_min_fraction: 0.04
+  flame_max_hue: 28.0
+  flame_min_sat: 0.65
+  flame_min_val: 0.75
+  smoke_min_fraction: 0.25
+  smoke_max_sat: 0.18
+  smoke_min_val: 0.35
+  smoke_max_val: 0.85
+  max_confidence: 0.5
+
+detection:
+  min_conf: 0.35
+  min_box_area_frac: 0.0005
+  class_blocklist_zones: {}
+
+battery_low_pct: 20
+battery_rearm_pct: 25
+
+altitude:
+  min_m: 5
+  max_m: 120
+
+repeated_entry:
+  min_visits: 2
+  labels:
+    - car
+    - truck
+    - bus
+    - motorcycle
+
+severities:
+  night_person: high
+  loitering: high
+  restricted_zone: critical
+  fire_smoke_hazard: critical
+  low_battery: medium
+  altitude_violation: medium
+  repeated_vehicle_entry: medium
+  probable_responder: low

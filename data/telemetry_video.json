@@ -1,0 +1,142 @@
+[
+  {
+    "timestamp": "2026-12-10T12:00:00",
+    "lat": 20.296078,
+    "lon": 85.824472,
+    "altitude_m": 30.14,
+    "battery_pct": 92.0,
+    "location": "main_gate",
+    "status": "monitoring",
+    "heading_deg": 88.1
+  },
+  {
+    "timestamp": "2026-12-10T12:00:01",
+    "lat": 20.296139,
+    "lon": 85.824459,
+    "altitude_m": 30.24,
+    "battery_pct": 91.92,
+    "location": "main_gate",
+    "status": "monitoring",
+    "heading_deg": 90.7
+  },
+  {
+    "timestamp": "2026-12-10T12:00:02",
+    "lat": 20.296072,
+    "lon": 85.824501,
+    "altitude_m": 29.92,
+    "battery_pct": 91.84,
+    "location": "main_gate",
+    "status": "monitoring",
+    "heading_deg": 88.1
+  },
+  {
+    "timestamp": "2026-12-10T12:00:03",
+    "lat": 20.296115,
+    "lon": 85.824504,
+    "altitude_m": 29.53,
+    "battery_pct": 91.76,
+    "location": "main_gate",
+    "status": "monitoring",
+    "heading_deg": 88.8
+  },
+  {
+    "timestamp": "2026-12-10T12:00:04",
+    "lat": 20.296131,
+    "lon": 85.824451,
+    "altitude_m": 29.72,
+    "battery_pct": 91.68,
+    "location": "main_gate",
+    "status": "monitoring",
+    "heading_deg": 90.4
+  },
+  {
+    "timestamp": "2026-12-10T12:00:05",
+    "lat": 20.296084,
+    "lon": 85.824466,
+    "altitude_m": 30.31,
+    "battery_pct": 91.6,
+    "location": "main_gate",
+    "status": "monitoring",
+    "heading_deg": 90.8
+  },
+  {
+    "timestamp": "2026-12-10T12:00:06",
+    "lat": 20.296059,
+    "lon": 85.82446,
+    "altitude_m": 30.46,
+    "battery_pct": 91.52,
+    "location": "main_gate",
+    "status": "monitoring",
+    "heading_deg": 89.3
+  },
+  {
+    "timestamp": "2026-12-10T12:00:07",
+    "lat": 20.296131,
+    "lon": 85.824523,
+    "altitude_m": 30.35,
+    "battery_pct": 91.44,
+    "location": "main_gate",
+    "status": "monitoring",
+    "heading_deg": 90.4
+  },
+  {
+    "timestamp": "2026-12-10T12:00:08",
+    "lat": 20.296088,
+    "lon": 85.824505,
+    "altitude_m": 30.04,
+    "battery_pct": 91.36,
+    "location": "main_gate",
+    "status": "monitoring",
+    "heading_deg": 91.9
+  },
+  {
+    "timestamp": "2026-12-10T12:00:09",
+    "lat": 20.296136,
+    "lon": 85.824508,
+    "altitude_m": 30.33,
+    "battery_pct": 91.28,
+    "location": "main_gate",
+    "status": "monitoring",
+    "heading_deg": 90.5
+  },
+  {
+    "timestamp": "2026-12-10T12:00:10",
+    "lat": 20.296073,
+    "lon": 85.824479,
+    "altitude_m": 30.2,
+    "battery_pct": 91.2,
+    "location": "main_gate",
+    "status": "monitoring",
+    "heading_deg": 88.2
+  },
+  {
+    "timestamp": "2026-12-10T12:00:11",
+    "lat": 20.29606,
+    "lon": 85.824478,
+    "altitude_m": 29.58,
+    "battery_pct": 91.12,
+    "location": "main_gate",
+    "status": "monitoring",
+    "heading_deg": 88.9
+  },
+  {
+    "timestamp": "2026-12-10T12:00:12",
+    "lat": 20.296087,
+    "lon": 85.824471,
+    "altitude_m": 30.14,
+    "battery_pct": 91.04,
+    "location": "main_gate",
+    "status": "monitoring",
+    "heading_deg": 89.5
+  },
+  {
+    "timestamp": "2026-12-10T12:00:13",
+    "lat": 20.296115,
+    "lon": 85.824511,
+    "altitude_m": 29.77,
+    "battery_pct": 90.96,
+    "location": "main_gate",
+    "status": "monitoring",
+    "heading_deg": 91.7
+  }
+]

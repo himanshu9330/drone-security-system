@@ -1,0 +1,36 @@
+{
+  "session_id": "video_footage1",
+  "frames_processed": 13,
+  "raw_detections_by_label": {
+    "person": 11,
+    "car": 6
+  },
+  "detections_after_filters": 30,
+  "ignored_detections": 0,
+  "tracks_raw": 3,
+  "tracks_merged": 3,
+  "track_merges": 0,
+  "entities": 6,
+  "presences": 6,
+  "alerts_by_rule": {
+    "fire_smoke_hazard": 1,
+    "restricted_zone": 3,
+    "loitering": 2
+  },
+  "suppressed_alerts_count": 0,
+  "suppressed_alerts": [],
+  "persons_without_tiling": 7,
+  "persons_with_tiling": 11,
+  "vlm": {
+    "attempted": 3,
+    "succeeded": 0,
+    "failed_by_error": {
+      "rate_limited": 3
+    },
+    "cache_hits": 0,
+    "average_latency_s": 1.62,
+    "circuit_breaker_tripped": true
+  },
+  "frames_without_vlm": 13,
+  "wall_clock_seconds": 102.41
+}

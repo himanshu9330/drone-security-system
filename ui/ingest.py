@@ -135,7 +135,10 @@ def render_upload_expander() -> None:
 
         load_env_file(".env")
         has_cv2 = _cv2_available()
-        has_key = bool(clean_env_value(os.environ.get("OPENROUTER_API_KEY", "")))
+        has_key = bool(
+            clean_env_value(os.environ.get("OPENROUTER_API_KEY", ""))
+            or clean_env_value(os.environ.get("GEMINI_API_KEY", ""))
+        )
         uploaded_vid = st.file_uploader(
             "Video (mp4, mov, avi · max 60 s / 50 MB)",
             type=["mp4", "mov", "avi"],

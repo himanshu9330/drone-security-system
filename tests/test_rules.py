@@ -469,3 +469,53 @@ def test_phase3_negative_and_false_alarm_sets(tmp_path: Path) -> None:
         ],
     )
     assert empty_res.alerts == []
+
+
+def test_atm_crowbar_tampering_and_no_unknown_zone(tmp_path: Path) -> None:
+    """ATM/crowbar tampering raises 1 critical alert without 'unknown' even when no car is present."""
+    from droneguard.config import load_rules
+    from droneguard.db import connect, init_schema
+    from droneguard.pipeline import process_observations
+    from droneguard.video.mapper import load_video_vocab, map_frame
+    from droneguard.video.vlm import FrameState, HazardState, ObjectState
+
+    rules_vid = load_rules("config/rules.yaml", "config/rules_video.yaml")
+    zones_cfg = load_zones_config("data/zones_footage1.yaml")
+    vocab = load_video_vocab()
+
+    obs = []
+    for fid, ts in [("F001", "2026-12-10T02:00:00"), ("F003", "2026-12-10T02:00:04")]:
+        fs = FrameState(
+            scene="Person in grey hoodie with backpack prying ATM with crowbar.",
+            lighting="night",
+            objects=[
+                ObjectState(
+                    label="person",
+                    color="grey",
+                    attire="grey hoodie",
+                    carried_items=["backpack", "crowbar"],
+                    posture="crouching",
+                    interacting_with="atm",
+                    body_part_contact="crowbar_on_atm",
+                    activity="crouching",
+                    zone="unknown",
+                    adjacent_to_vehicle=False,
+                    confidence=0.92,
+                )
+            ],
+            hazards=HazardState(fire_or_smoke=False),
+        )
+        obs.append(map_frame(fs, session_id="atm_s", frame_id=fid, timestamp=ts, zones_config=zones_cfg, vocab=vocab))
+
+    db_path = tmp_path / "atm.db"
+    conn = connect(db_path)
+    init_schema(conn)
+    res = process_observations(conn, "atm_s", obs, rules_vid, zones_cfg)
+    conn.close()
+
+    assert len(res.alerts) == 1
+    al = res.alerts[0]
+    assert al.severity == "critical"
+    assert "tampering" in al.message.lower()
+    assert "unknown" not in al.message.lower()
+    assert al.frame_ids == ["F001", "F003"]

@@ -593,6 +593,193 @@ class OpenRouterVlm:
         return res
 
 
+class GeminiVlm:
+    """Google Gemini Vision REST client (free-tier compatible) with disk cache and 1 retry."""
+
+    def __init__(
+        self,
+        api_key: str = "",
+        model: str = "gemini-2.5-flash",
+        cache_dir: str | Path = "data/vlm_cache",
+        replay: bool = False,
+        timeout_s: float = 20.0,
+        max_retries: int = 1,
+    ) -> None:
+        self.api_key = clean_env_value(api_key)
+        self.model = clean_env_value(model) or "gemini-2.5-flash"
+        self.cache_dir = Path(cache_dir)
+        self.replay = replay
+        self.timeout_s = timeout_s
+        self.max_retries = max_retries
+        self._calls = 0
+        self._cache_hits = 0
+        self._failures = 0
+
+    def _cache_key(self, image_jpeg: bytes, system_prompt: str, user_text: str) -> str:
+        h = hashlib.sha256()
+        h.update(image_jpeg)
+        h.update(system_prompt.encode("utf-8"))
+        h.update(user_text.encode("utf-8"))
+        h.update(self.model.encode("utf-8"))
+        h.update(b"gemini_v1")
+        return h.hexdigest()
+
+    def describe(self, image_jpeg: bytes, system_prompt: str, user_text: str) -> VlmResult:
+        """Describe a JPEG image using Google Gemini generateContent REST API."""
+        key = self._cache_key(image_jpeg, system_prompt, user_text)
+        cache_file = self.cache_dir / f"{key}.json"
+        if cache_file.exists():
+            try:
+                cached = json.loads(cache_file.read_text(encoding="utf-8"))
+                raw_text = str(cached.get("raw_text", ""))
+                fs, parse_err = _parse_frame_state_json(raw_text)
+                if fs is not None and parse_err is None:
+                    self._cache_hits += 1
+                    return VlmResult(
+                        frame_state=fs,
+                        model_used=str(cached.get("model_used", self.model)),
+                        latency_s=0.0,
+                        from_cache=True,
+                        raw_text=raw_text,
+                    )
+            except Exception:
+                pass
+        if self.replay:
+            self._failures += 1
+            return VlmResult(model_used=self.model, error="cache_miss")
+        if not self.api_key:
+            self._failures += 1
+            return VlmResult(model_used=self.model, error="no_api_key")
+
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
+        b64_jpeg = base64.b64encode(image_jpeg).decode("ascii")
+        payload = {
+            "systemInstruction": {"parts": [{"text": system_prompt}]},
+            "contents": [
+                {
+                    "parts": [
+                        {"text": user_text},
+                        {"inline_data": {"mime_type": "image/jpeg", "data": b64_jpeg}},
+                    ]
+                }
+            ],
+            "generationConfig": {
+                "temperature": 0,
+                "responseMimeType": "application/json",
+                "maxOutputTokens": 900,
+            },
+        }
+        attempt = 0
+        last_res = VlmResult(model_used=self.model, error="unknown_error")
+        while attempt <= self.max_retries:
+            attempt += 1
+            self._calls += 1
+            t0 = time.perf_counter()
+            try:
+                resp = requests.post(
+                    url,
+                    params={"key": self.api_key},
+                    json=payload,
+                    timeout=self.timeout_s,
+                )
+                latency = time.perf_counter() - t0
+            except Exception as exc:
+                last_res = VlmResult(model_used=self.model, latency_s=time.perf_counter() - t0, error=str(exc))
+                if attempt <= self.max_retries:
+                    time.sleep(1.0)
+                    continue
+                self._failures += 1
+                return last_res
+
+            if resp.status_code == 429 or resp.status_code >= 500:
+                last_res = VlmResult(model_used=self.model, latency_s=latency, error=f"http_{resp.status_code}")
+                if attempt <= self.max_retries:
+                    time.sleep(1.5)
+                    continue
+                self._failures += 1
+                return last_res
+            if resp.status_code >= 400:
+                self._failures += 1
+                return VlmResult(
+                    model_used=self.model,
+                    latency_s=latency,
+                    error=f"http_{resp.status_code}: {resp.text[:200]}",
+                )
+
+            cands = resp.json().get("candidates") or []
+            parts = ((cands[0].get("content") or {}).get("parts") or []) if cands else []
+            raw_text = "".join(str(p.get("text") or "") for p in parts).strip()
+            if not raw_text:
+                last_res = VlmResult(model_used=self.model, latency_s=latency, error="empty_response")
+                continue
+            fs, parse_err = _parse_frame_state_json(raw_text)
+            if parse_err is not None or fs is None:
+                last_res = VlmResult(
+                    model_used=self.model,
+                    latency_s=latency,
+                    error=parse_err or "bad_json",
+                    raw_text=raw_text,
+                )
+                continue
+
+            self.cache_dir.mkdir(parents=True, exist_ok=True)
+            cache_file.write_text(
+                json.dumps(
+                    {
+                        "key": key,
+                        "model_used": self.model,
+                        "raw_text": raw_text,
+                        "created_at": datetime.now(timezone.utc).isoformat(),
+                    },
+                    indent=2,
+                ),
+                encoding="utf-8",
+            )
+            return VlmResult(
+                frame_state=fs,
+                model_used=self.model,
+                latency_s=latency,
+                from_cache=False,
+                raw_text=raw_text,
+            )
+        self._failures += 1
+        return last_res
+
+
+def create_vlm_client(
+    cache_dir: str | Path = "data/vlm_cache",
+    timeout_s: float = 20.0,
+    max_retries: int = 1,
+) -> OpenRouterVlm | GeminiVlm:
+    """Select GeminiVlm if GEMINI_API_KEY is configured (or VLM_PROVIDER=gemini), else OpenRouterVlm."""
+    gemini_key = clean_env_value(os.environ.get("GEMINI_API_KEY", ""))
+    or_key = clean_env_value(os.environ.get("OPENROUTER_API_KEY", ""))
+    provider = clean_env_value(os.environ.get("VLM_PROVIDER", "")).lower()
+    gemini_model = clean_env_value(os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")) or "gemini-2.5-flash"
+    or_model = clean_env_value(os.environ.get("OPENROUTER_MODEL", "nvidia/nemotron-3.5-super-vl:free"))
+
+    if gemini_key and (provider == "gemini" or not or_key or or_model.startswith("gemini-")):
+        return GeminiVlm(
+            api_key=gemini_key,
+            model=gemini_model,
+            cache_dir=cache_dir,
+            replay=False,
+            timeout_s=timeout_s,
+            max_retries=max_retries,
+        )
+    fallback = clean_env_value(os.environ.get("OPENROUTER_FALLBACK_MODEL", "nvidia/nemotron-nano-12b-v2-vl:free"))
+    return OpenRouterVlm(
+        api_key=or_key,
+        model=or_model,
+        fallback_model=fallback,
+        cache_dir=cache_dir,
+        replay=False,
+        timeout_s=timeout_s,
+        min_interval_s=0.0,
+        max_retries=max_retries,
+    )
+
+
 # ---------------------------------------------------------------------------
 # Temporary compatibility layer for existing perception.py / check_vlm.py /
 # legacy unit tests until Steps 2-6 replace perception.py and old tests.

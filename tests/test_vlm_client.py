@@ -147,3 +147,60 @@ def test_empty_content_no_key_replay_miss_and_max_calls(tmp_path: Path) -> None:
     with patch("droneguard.video.vlm.requests.post", return_value=_mock_resp(200, _ok_payload(content))):
         assert vlm_cap.describe(b"j4", "s", "u").error is None
         assert vlm_cap.describe(b"j5", "s", "u").error == "call_cap_reached"
+
+
+def test_gemini_vlm_and_factory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import json
+    from droneguard.video.vlm import GeminiVlm, create_vlm_client
+
+    monkeypatch.setenv("GEMINI_API_KEY", "g-test-key")
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-2.5-flash")
+    client = create_vlm_client(cache_dir=tmp_path / "gcache")
+    assert isinstance(client, GeminiVlm)
+    assert client.model == "gemini-2.5-flash"
+
+    fake_body = {
+        "candidates": [
+            {
+                "content": {
+                    "parts": [
+                        {
+                            "text": json.dumps(
+                                {
+                                    "scene": "Person prying ATM with crowbar.",
+                                    "lighting": "night",
+                                    "objects": [
+                                        {
+                                            "label": "person",
+                                            "color": "grey",
+                                            "attire": "grey hoodie",
+                                            "carried_items": ["backpack", "crowbar"],
+                                            "posture": "crouching",
+                                            "interacting_with": "atm",
+                                            "body_part_contact": "crowbar_on_atm",
+                                            "activity": "crouching",
+                                            "zone": "unknown",
+                                            "adjacent_to_vehicle": False,
+                                            "confidence": 0.9,
+                                        }
+                                    ],
+                                    "hazards": {"fire_or_smoke": False, "reason": None},
+                                    "notable": None,
+                                }
+                            )
+                        }
+                    ]
+                }
+            }
+        ]
+    }
+    from unittest.mock import MagicMock
+    mock_resp = MagicMock(status_code=200)
+    mock_resp.json.return_value = fake_body
+    with patch("requests.post", return_value=mock_resp):
+        res = client.describe(b"atm_jpg", "sys", "usr")
+    assert res.error is None
+    assert res.frame_state is not None
+    assert "crowbar" in res.frame_state.objects[0].carried_items
+    assert res.frame_state.objects[0].interacting_with == "atm"

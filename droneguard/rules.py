@@ -38,11 +38,14 @@ class RuleState:
 
 
 def zone_display_name(zone_name: str, zones_cfg: ZonesConfig) -> str:
-    """Return human-readable display_name for a zone, falling back to space-separated name."""
+    """Return human-readable display_name for a zone, falling back to 'monitored area'."""
+    cleaned = (zone_name or "").strip()
+    if not cleaned or cleaned.lower() == "unknown":
+        return "monitored area"
     for zone in zones_cfg.zones:
-        if zone.name == zone_name:
+        if zone.name == cleaned:
             return zone.display_name
-    return zone_name.replace("_", " ")
+    return cleaned.replace("_", " ")
 
 
 class _SafeDict(dict):
@@ -161,18 +164,23 @@ def eval_fire_smoke_hazard(
     return []
 
 
-def _tampering_signals(obj: ObservedObject) -> tuple[bool, bool]:
-    """Return (is_tampering, mentions_door) from structured object interaction/posture."""
+def _tampering_signals(obj: ObservedObject) -> tuple[bool, bool, bool]:
+    """Return (is_tampering, mentions_door, is_property_atm) from structured object interaction/posture/tools."""
     inter = (obj.interacting_with or "").strip().lower()
     contact = (obj.body_part_contact or "").strip().lower()
-    combined = f"{inter} {contact}".strip()
-    mentions_door = any(k in combined for k in ("door", "handle", "window", "trunk"))
-    mentions_vehicle = mentions_door or any(k in combined for k in ("car", "vehicle", "truck"))
+    items = " ".join(obj.carried_items).lower()
+    desc = (obj.description or "").strip().lower()
+    combined = f"{inter} {contact} {items} {desc}".strip()
+    mentions_door = any(k in f"{inter} {contact}" for k in ("door", "handle", "window", "trunk"))
+    mentions_vehicle = mentions_door or any(k in f"{inter} {contact}" for k in ("car", "vehicle", "truck"))
     crouching = (obj.posture or "").strip().lower() in {"crouching", "kneeling"} or (
         (obj.activity or "").strip().lower() == "crouching"
     )
-    is_tampering = bool(obj.adjacent_to_vehicle and (mentions_vehicle or crouching))
-    return is_tampering, mentions_door
+    property_tamper = any(
+        k in combined for k in ("crowbar", "pry", "atm", "safe", "kiosk", "bolt_cutter", "bolt cutter")
+    )
+    is_tampering = bool(property_tamper or (obj.adjacent_to_vehicle and (mentions_vehicle or crouching)))
+    return is_tampering, mentions_door, property_tamper
 
 
 def eval_person_near_vehicle(
@@ -209,10 +217,10 @@ def eval_person_near_vehicle(
     allowed = {lbl.lower() for lbl in pv_cfg.labels}
 
     for obj in obs.objects:
-        if obj.label.lower() not in allowed or not obj.adjacent_to_vehicle:
+        is_tamper, has_door, is_prop = _tampering_signals(obj)
+        if obj.label.lower() not in allowed or (not obj.adjacent_to_vehicle and not is_prop):
             continue
         eid = upd_entity_by_lz.get((obj.label, obj.zone)) or entity_key_for_object(obj)
-        is_tamper, has_door = _tampering_signals(obj)
         subject = obj.display_name()
         ep = state.near_vehicle_episodes.get(eid)
         if ep is None:
@@ -225,6 +233,7 @@ def eval_person_near_vehicle(
                 "zone": obj.zone,
                 "tampering": is_tamper,
                 "door": has_door,
+                "prop": is_prop,
                 "crouching": (obj.posture or obj.activity or "").lower() in {"crouching", "kneeling"},
                 "subject": subject,
             }
@@ -237,6 +246,7 @@ def eval_person_near_vehicle(
                 ep["frame_ids"].append(obs.frame_id)
             ep["tampering"] = ep["tampering"] or is_tamper
             ep["door"] = ep["door"] or has_door
+            ep["prop"] = ep.get("prop", False) or is_prop
             if (obj.posture or obj.activity or "").lower() in {"crouching", "kneeling"}:
                 ep["crouching"] = True
             if len(subject) > len(ep["subject"]):
@@ -249,8 +259,11 @@ def eval_person_near_vehicle(
             z_disp = zone_display_name(ep["zone"], zones_cfg)
             if not z_disp or z_disp.lower() == "unknown":
                 z_disp = "parked vehicle area"
-            action_desc = "crouching at parked car door" if (ep["crouching"] and ep["door"]) else (
-                "interacting with parked car door" if ep["door"] else "crouching at parked vehicle"
+            prefix = "Possible property/ATM tampering" if ep.get("prop") else "Possible vehicle tampering"
+            action_desc = "prying/tampering" if ep.get("prop") else (
+                "crouching at parked car door" if (ep["crouching"] and ep["door"]) else (
+                    "interacting with parked car door" if ep["door"] else "crouching at parked vehicle"
+                )
             )
             t_start = ep["first_ts"][11:19]
             t_end = obs.timestamp[11:19]
@@ -263,7 +276,7 @@ def eval_person_near_vehicle(
                     state,
                     rule_id="vehicle_tampering",
                     severity=tamper_sev,
-                    message=f"Possible vehicle tampering: {ep['subject']} {action_desc} in {z_disp}, {t_span}.",
+                    message=f"{prefix}: {ep['subject']} {action_desc} in {z_disp}, {t_span}.",
                     ts=obs.timestamp,
                     zone=ep["zone"],
                     entity_id=eid,

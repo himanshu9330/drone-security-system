@@ -35,6 +35,7 @@ from droneguard.video.vlm import (
     OpenRouterVlm,
     VlmResult,
     clean_env_value,
+    create_vlm_client,
     load_env_file,
 )
 
@@ -287,23 +288,7 @@ def _run_job(
                 if vlm_override is not None:
                     vlm = vlm_override
                 else:
-                    api_key = clean_env_value(os.environ.get("OPENROUTER_API_KEY", ""))
-                    model = clean_env_value(
-                        os.environ.get("OPENROUTER_MODEL", "nvidia/nemotron-3.5-super-vl:free")
-                    )
-                    fallback = clean_env_value(
-                        os.environ.get("OPENROUTER_FALLBACK_MODEL", "nvidia/nemotron-nano-12b-v2-vl:free")
-                    )
-                    vlm = OpenRouterVlm(
-                        api_key=api_key,
-                        model=model,
-                        fallback_model=fallback,
-                        cache_dir=cache_dir,
-                        replay=False,
-                        timeout_s=20.0,
-                        min_interval_s=0.0,
-                        max_retries=1,
-                    )
+                    vlm = create_vlm_client(cache_dir=cache_dir, timeout_s=20.0, max_retries=1)
 
                 def _call_one(frame: SampledFrame) -> tuple[VlmResult, list[Any], float]:
                     user_text = build_user_text(zones_cfg, [], frame.t_seconds)
@@ -417,7 +402,10 @@ def start_video_job(
 ) -> VideoJob:
     """Validate upload, check sha256 file cache, and launch background processing thread."""
     load_env_file(".env", override=True)
-    has_key = bool(clean_env_value(os.environ.get("OPENROUTER_API_KEY", "")))
+    has_key = bool(
+        clean_env_value(os.environ.get("OPENROUTER_API_KEY", ""))
+        or clean_env_value(os.environ.get("GEMINI_API_KEY", ""))
+    )
     if mode == "basic" or (mode == "auto" and not has_key and vlm_override is None):
         resolved_mode = "basic"
     else:

@@ -1,0 +1,6 @@
+{
+  "key": "55dd4665830f7ab37a96db393156851062222a4d873d735e8693485c1c2c2a60",
+  "model_used": "qwen/qwen3.8-27b",
+  "raw_text": "{\n  \"scene\": \"A person in a hooded sweatshirt and backpack is standing at an ATM, holding a long tool.\",\n  \"lighting\": \"night\",\n  \"objects\": [\n    {\n      \"label\": \"person\",\n      \"color\": \"grey\",\n      \"make_model\": null,\n      \"description\": \"grey hoodie with backpack\",\n      \"attire\": \"grey hoodie, dark pants, cap\",\n      \"carried_items\": [\n        \"backpack\",\n        \"long tool\"\n      ],\n      \"posture\": \"standing\",\n      \"interacting_with\": \"ATM\",\n      \"body_part_contact\": \"hand_on_ATM\",\n      \"activity\": \"standing\",\n      \"zone\": \"unknown\",\n      \"adjacent_to_vehicle\": false\n    ,\n    \"confidence\": 0.9\n    }\n  ],\n  \"hazards\": {\n    \"fire_or_smoke\": false,\n    \"reason\": \"No flames or smoke visible; bright light is a lamp or reflection.\"\n  }\n,\n  \"notable\": \"The person is using a long tool, possibly a pry bar, on the ATM.\"\n}",
+  "created_at": "2026-12-11T11:53:09.869008+00:00"
+}

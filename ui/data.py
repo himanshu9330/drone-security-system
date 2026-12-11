@@ -47,24 +47,22 @@ class SessionContext:
 
 
 def sync_openrouter_secrets() -> tuple[bool, str]:
-    """Read OPENROUTER_API_KEY and OPENROUTER_MODEL from env or st.secrets safely."""
-    key = os.environ.get("OPENROUTER_API_KEY", "").strip()
-    if not key:
-        try:
-            key = str(st.secrets.get("OPENROUTER_API_KEY", "")).strip()
-            if key:
-                os.environ["OPENROUTER_API_KEY"] = key
-        except Exception:
-            pass
-    model = os.environ.get("OPENROUTER_MODEL", "").strip().strip('"').strip("'")
-    if not model:
-        try:
-            model = str(st.secrets.get("OPENROUTER_MODEL", "")).strip().strip('"').strip("'")
-            if model:
-                os.environ["OPENROUTER_MODEL"] = model
-        except Exception:
-            pass
-    return bool(os.environ.get("OPENROUTER_API_KEY", "").strip()), (model or "n/a")
+    """Read OPENROUTER_* and GEMINI_* keys from env or st.secrets safely."""
+    for env_key in ("OPENROUTER_API_KEY", "OPENROUTER_MODEL", "GEMINI_API_KEY", "GEMINI_MODEL", "VLM_PROVIDER"):
+        if not os.environ.get(env_key, "").strip():
+            try:
+                val = str(st.secrets.get(env_key, "")).strip().strip('"').strip("'")
+                if val:
+                    os.environ[env_key] = val
+            except Exception:
+                pass
+    g_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    or_key = os.environ.get("OPENROUTER_API_KEY", "").strip()
+    g_model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip()
+    or_model = os.environ.get("OPENROUTER_MODEL", "").strip()
+    if g_key and (os.environ.get("VLM_PROVIDER", "").strip().lower() == "gemini" or not or_key):
+        return True, g_model
+    return bool(or_key or g_key), (or_model or g_model or "n/a")
 
 
 @st.cache_resource

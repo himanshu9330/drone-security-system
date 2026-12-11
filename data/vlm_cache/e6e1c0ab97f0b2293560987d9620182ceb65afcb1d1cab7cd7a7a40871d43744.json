@@ -1,0 +1,6 @@
+{
+  "key": "e6e1c0ab97f0b2293560987d9620182ceb65afcb1d1cab7cd7a7a40871d43744",
+  "model_used": "qwen/qwen3.8-27b",
+  "raw_text": "{\"scene\": \"A person in a hooded jacket and cap stands at an ATM, holding a long tool toward the machine.\", \"lighting\": \"night\", \"objects\": [{\"label\": \"person\", \"color\": \"gray\", \"make_model\": null, \"description\": \"hooded jacket, cap, mask, backpack\", \"attire\": \"gray hooded jacket, dark pants, cap, face mask\", \"carried_items\": [\"backpack\", \"long tool\"], \"posture\": \"standing\", \"interacting_with\": \"ATM\", \"body_part_contact\": \"hand_on_ATM\", \"activity\": \"other\", \"zone\": \"unknown\", \"adjacent_to_vehicle\": false, \"confidence\": 0.95}], \"hazards\": {\"fire_or_smoke\": false, \"reason\": \"No flames or smoke visible; bright spots are lamp glare and reflections.\"}, \"notable\": \"Person is using a long tool on the ATM, suggesting a potential break-in or tampering.\"}",
+  "created_at": "2026-12-11T11:53:37.693226+00:00"
+}

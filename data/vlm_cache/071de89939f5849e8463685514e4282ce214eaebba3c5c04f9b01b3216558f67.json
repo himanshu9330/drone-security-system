@@ -1,0 +1,6 @@
+{
+  "key": "071de89939f5849e8463685514e4282ce214eaebba3c5c04f9b01b3216558f67",
+  "model_used": "qwen/qwen3.8-27b",
+  "raw_text": "{\n  \"scene\": \"A person wearing a hooded sweatshirt and backpack is standing at an ATM inside a gas station convenience store.\",\n  \"lighting\": \"night\",\n  \"objects\": [\n    {\n      \"label\": \"person\",\n      \"color\": \"grey\",\n      \"make_model\": null,\n      \"description\": \"grey hoodie with backpack\",\n      \"attire\": \"grey hoodie, dark pants\",\n      \"carried_items\": [\n        \"backpack\"\n      ],\n      \"posture\": \"standing\",\n      \"interacting_with\": \"ATM\",\n      \"body_part_contact\": \"hand_on_ATM\",\n      \"activity\": \"standing\",\n      \"zone\": \"unknown\",\n      \"adjacent_to_vehicle\": false\n    ,\n      \"confidence\": 0.9\n    }\n  ],\n  \"hazards\": {\n    \"fire_or_smoke\": false,\n    \"reason\": \"No flames or smoke visible.\"\n  }\n  ,\n  \"notable\": \"ATM machine visible on the right side of the frame.\"\n}",
+  "created_at": "2026-12-11T11:53:09.862970+00:00"
+}

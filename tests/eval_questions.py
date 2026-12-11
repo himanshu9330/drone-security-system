@@ -54,6 +54,12 @@ EVAL_CASES: list[tuple[str, list[str], list[str], list[str], str]] = [
     ("video_footage2", ["How many people were there?", "When was the first one?"], ["F001", "02:00:00"], ["F999"], "video_followup"),
     ("video_footage2", ["Any alerts?", "Which is the worst?"], ["I could not find any"], ["CRITICAL"], "video_followup_worst"),
     ("video_footage4", ["Show all motorcycle sightings", "When was the first one?"], ["F016", "02:00:15"], ["F999"], "video_followup_moto"),
+    ("video_footage1", ["any alerts"], ["Possible vehicle tampering", "backpack", "door", "F001", "F003", "F004"], ["unknown", "basic motion", "02:00."], "golden_alerts"),
+    ("video_footage1", ["what was the person doing"], ["crouching", "F003", "F004"], ["unknown", "basic motion", "02:00."], "golden_action"),
+    ("video_footage1", ["what was he wearing"], ["dark", "F001", "F003"], ["unknown", "basic motion", "02:00."], "golden_attire"),
+    ("video_footage1", ["did he have a bag"], ["backpack", "F001", "F003"], ["unknown", "basic motion", "02:00."], "golden_bag"),
+    ("video_footage1", ["was a car involved"], ["car", "F001", "F002"], ["unknown", "basic motion", "02:00."], "golden_car"),
+    ("video_footage1", ["when did it start"], ["02:00:00", "F001"], ["unknown", "basic motion", "02:00."], "golden_start"),
 ]
 
 
@@ -160,10 +166,10 @@ def test_eval_25_questions_deterministic_and_with_llm() -> None:
         pytest.skip("data/demo.db not built; run scripts/build_demo_db.py")
 
     det_res = run_eval_suite(db_path, llm_fn=None)
-    assert det_res["total"] == 25
+    assert det_res["total"] == 31
     assert det_res["hallucinated_fids"] == 0
     assert det_res["median_s"] < 1.0
-    assert det_res["passed"] >= 22, f"Det eval {det_res['passed']}/25:\n{det_res['table']}"
+    assert det_res["passed"] >= 27, f"Det eval {det_res['passed']}/31:\n{det_res['table']}"
 
     # Simulated grounded LLM (repeats valid frame ID from DATA)
     def _grounded_fake_llm(prompt: str) -> str:
@@ -172,10 +178,10 @@ def test_eval_25_questions_deterministic_and_with_llm() -> None:
         return f"Grounded summary from data ({fid})." if fid else "I could not find that in the video data."
 
     llm_res = run_eval_suite(db_path, llm_fn=_grounded_fake_llm)
-    assert llm_res["total"] == 25
+    assert llm_res["total"] == 31
     assert llm_res["hallucinated_fids"] == 0
     assert llm_res["median_s"] < 6.0
-    assert llm_res["passed"] >= 22, f"LLM eval {llm_res['passed']}/25:\n{llm_res['table']}"
+    assert llm_res["passed"] >= 27, f"LLM eval {llm_res['passed']}/31:\n{llm_res['table']}"
 
 
 def test_eval_golden_case_questions(tmp_path: Path) -> None:
@@ -264,4 +270,4 @@ if __name__ == "__main__":
 
     llm = run_eval_suite(llm_fn=_fake_llm)
     print(f"With-LLM (simulated) pass rate: {llm['passed']}/{llm['total']} | Hallucinated frame IDs: {llm['hallucinated_fids']} | Median time: {llm['median_s']:.4f}s")
-    raise SystemExit(0 if det["passed"] >= 22 and det["hallucinated_fids"] == 0 else 1)
+    raise SystemExit(0 if det["passed"] >= 27 and det["hallucinated_fids"] == 0 else 1)

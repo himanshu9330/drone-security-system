@@ -152,8 +152,16 @@ def map_frame(
                     joined_items = ", ".join(items)
                     if not parts or joined_items.lower() not in parts[0].lower():
                         parts.append(f"with {joined_items}")
+            if obj.posture and obj.posture not in {"unknown", "standing"}:
+                p_txt = obj.posture.strip()
+                if not parts or p_txt.lower() not in " ".join(parts).lower():
+                    parts.append(f", {p_txt}")
+            if obj.body_part_contact and obj.body_part_contact.strip():
+                c_txt = obj.body_part_contact.strip().replace("_", " ")
+                if not parts or c_txt.lower() not in " ".join(parts).lower():
+                    parts.append(f", {c_txt}")
             if parts:
-                built = " ".join(parts)
+                built = " ".join(parts).replace(" , ", ", ")
                 if desc is None or len(built) > len(desc):
                     desc = built
 

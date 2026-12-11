@@ -259,7 +259,6 @@ def _run_job(
         try:
             if job.mode == "basic":
                 t_b0 = time.perf_counter()
-                det_by_fid = {f.frame_id: detect_objects_in_frame(f.jpeg_bytes) for f in sampled}
                 basic_states = basic_motion_analyze(sampled, zones_cfg=zones_cfg)
                 t_vlm_total = time.perf_counter() - t_b0
                 for idx_f, (frame, ts, fs) in enumerate(zip(sampled, timestamps, basic_states), start=1):
@@ -279,7 +278,6 @@ def _run_job(
                         telemetry=None,
                         zones_config=zones_cfg,
                         vocab=vocab,
-                        detected_boxes=det_by_fid.get(frame.frame_id),
                     )
                     obs = attach_telemetry(obs, tel_stream)
                     writer.write_observation(obs)

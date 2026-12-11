@@ -6,3 +6,4 @@ altair==6.0.0
 requests==2.32.5
 langgraph==1.0.5
 pytest==9.2.0
+opencv-python-headless>=4.8,<5

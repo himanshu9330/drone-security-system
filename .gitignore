@@ -16,3 +16,5 @@ __pycache__/
 data/videos/
 data/chat.db
 data/chat.db-*
+data/demo.db-*
+data/vlm_cache_probe/

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from typing import Literal, Optional
 from pydantic import BaseModel, Field
 
@@ -129,6 +130,41 @@ class EventEngine:
         ]
         return [self._close_presence(key, current_ts) for key in stale_keys]
 
+    def _resolve_entity_id(
+        self,
+        obj: ObservedObject,
+        obs_ts: str,
+        label_count_in_frame: int,
+    ) -> str:
+        """Resolve entity_id with optional single-entity merge across color flicker.
+
+        Assumptions:
+        - When track_id is present, always use track:{track_id}.
+        - Only merge when obj.label is in entity_merge.labels and gap_seconds > 0.
+        - Only merge when the current frame has exactly ONE object of that label
+          and there is exactly ONE existing entity of that label seen within gap_seconds.
+        - Otherwise fall back to obj.signature().
+        """
+        if obj.track_id is not None:
+            return f"track:{obj.track_id}"
+
+        merge_cfg = self.rules_cfg.entity_merge
+        if (
+            merge_cfg.gap_seconds > 0
+            and obj.label in merge_cfg.labels
+            and label_count_in_frame == 1
+        ):
+            candidates = [
+                ent
+                for ent in self._entities.values()
+                if ent.label == obj.label
+                and 0.0 <= seconds_between(ent.last_seen, obs_ts) <= merge_cfg.gap_seconds
+            ]
+            if len(candidates) == 1:
+                return candidates[0].entity_id
+
+        return obj.signature()
+
     def process(self, obs: Observation) -> list[EngineUpdate]:
         """Process one Observation in strictly non-decreasing timestamp order."""
         if self._last_ts is not None and seconds_between(self._last_ts, obs.timestamp) < 0:
@@ -140,11 +176,12 @@ class EventEngine:
 
         updates = self._close_stale_presences(obs.timestamp)
 
+        label_counts = Counter(o.label for o in obs.objects)
         # Assumption: two objects with the same (entity_id, zone) in a single frame
         # represent the same entity in that zone and are coalesced into one update.
         seen_in_frame: set[tuple[str, str]] = set()
         for obj in obs.objects:
-            entity_id = entity_key_for_object(obj)
+            entity_id = self._resolve_entity_id(obj, obs.timestamp, label_counts[obj.label])
             key = (entity_id, obj.zone)
             if key in seen_in_frame:
                 continue

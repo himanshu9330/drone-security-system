@@ -1,0 +1,6 @@
+{
+  "key": "b2bee364d800111f8775ee821d3870a661b62e8f78b9dfe964fbea8a9056ec8f",
+  "model_used": "nvidia/nemotron-3.5-super-vl:free",
+  "raw_text": "{\"hazards\": {\"fire_or_smoke\": false, \"reason\": \"No flames or smoke plume visible; red glow is likely a light reflection.\"}, \"lighting\": \"night\", \"notable\": \"A person on a scooter is visible near the gate area.\", \"objects\": [{\"activity\": \"standing\", \"adjacent_to_vehicle\": false, \"color\": \"light\", \"confidence\": 0.7, \"description\": \"person on scooter\", \"label\": \"person\", \"make_model\": null, \"zone\": \"road\"}], \"scene\": \"A person on a scooter stands near a gate at night with a red light glow nearby.\"}",
+  "created_at": "2026-12-10T23:51:44.973195+00:00"
+}

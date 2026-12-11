@@ -55,25 +55,37 @@ def test_fire_smoke_hazard_rule_rearm_and_recommendations() -> None:
     ev_eng = EventEngine(rules, session_id="s3")
     rule_eng = RuleEngine(rules, zones)
 
-    smoke_med = ObservedObject(label="smoke", zone="back_yard", confidence=0.65, source="vlm")
-
-    # 1 medium-confidence frame -> not enough yet
-    o1 = _obs("F001", "2026-12-10T12:00:00", [smoke_med])
+    # 1 frame -> not enough yet
+    o1 = Observation(
+        observation_id="obs_F001",
+        session_id="s3",
+        source_type="video",
+        frame_id="F001",
+        timestamp="2026-12-10T12:00:00",
+        hazard_fire_smoke=True,
+    )
     assert rule_eng.evaluate(o1, ev_eng.process(o1)) == []
 
-    # 2nd frame in last 3 -> fires critical fire_smoke_hazard with recommendation
-    o2 = _obs("F002", "2026-12-10T12:00:05", [smoke_med])
+    # 2nd consecutive frame -> fires critical fire_smoke_hazard with recommendation
+    o2 = Observation(
+        observation_id="obs_F002",
+        session_id="s3",
+        source_type="video",
+        frame_id="F002",
+        timestamp="2026-12-10T12:00:05",
+        hazard_fire_smoke=True,
+    )
     alerts2 = rule_eng.evaluate(o2, ev_eng.process(o2))
     assert len(alerts2) == 1
     assert alerts2[0].rule_id == "fire_smoke_hazard"
     assert alerts2[0].severity == "critical"
     assert alerts2[0].message == "Fire or smoke detected, 12:00."
-    assert "Notify emergency services" in alerts2[0].recommendation
+    assert "emergency services" in alerts2[0].recommendation
     assert alerts2[0].frame_ids == ["F001", "F002"]
     assert rule_eng.state.incident.active is True
 
-    # 5 clear frames re-arm and close incident
-    for i in range(5):
+    # 3 clear frames re-arm and close incident
+    for i in range(3):
         oc = _obs(f"C{i}", f"2026-12-10T12:00:{10 + i:02d}", [])
         rule_eng.evaluate(oc, ev_eng.process(oc))
     assert rule_eng.state.hazard_armed is True
@@ -86,12 +98,32 @@ def test_incident_context_suppresses_responders_and_downgrades_nearby_person() -
     ev_eng = EventEngine(rules, session_id="s3")
     rule_eng = RuleEngine(rules, zones)
 
-    fire_hi = ObservedObject(label="fire", zone="back_yard", confidence=0.9, source="vlm")
     red_truck = ObservedObject(label="truck", color="red", zone="main_gate")
     person = ObservedObject(label="person", color="black", zone="back_yard")
 
-    # High-confidence fire triggers incident immediately
-    o1 = _obs("F001", "2026-12-10T12:00:00", [fire_hi, red_truck], desc="house fire with red fire truck")
+    # 2 consecutive hazard frames trigger incident
+    o0 = Observation(
+        observation_id="obs_F000",
+        session_id="s3",
+        source_type="video",
+        frame_id="F000",
+        timestamp="2026-12-10T11:59:55",
+        objects=[red_truck],
+        hazard_fire_smoke=True,
+        scene_description="house fire with red fire truck",
+    )
+    rule_eng.evaluate(o0, ev_eng.process(o0))
+
+    o1 = Observation(
+        observation_id="obs_F001",
+        session_id="s3",
+        source_type="video",
+        frame_id="F001",
+        timestamp="2026-12-10T12:00:00",
+        objects=[red_truck],
+        hazard_fire_smoke=True,
+        scene_description="house fire with red fire truck",
+    )
     a1 = rule_eng.evaluate(o1, ev_eng.process(o1))
     rule_ids_1 = [a.rule_id for a in a1]
     assert "fire_smoke_hazard" in rule_ids_1

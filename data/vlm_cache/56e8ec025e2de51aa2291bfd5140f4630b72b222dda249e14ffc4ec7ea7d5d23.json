@@ -1,0 +1,6 @@
+{
+  "key": "56e8ec025e2de51aa2291bfd5140f4630b72b222dda249e14ffc4ec7ea7d5d23",
+  "model_used": "nvidia/nemotron-3.5-super-vl:free",
+  "raw_text": "{\"hazards\": {\"fire_or_smoke\": false, \"reason\": \"No flames or smoke plume visible.\"}, \"lighting\": \"night\", \"notable\": \"A person in a light shirt and dark pants is running across the paved area near the gate.\", \"objects\": [{\"activity\": \"running\", \"adjacent_to_vehicle\": false, \"color\": \"light\", \"confidence\": 0.8, \"description\": \"light shirt and dark pants\", \"label\": \"person\", \"make_model\": null, \"zone\": \"sidewalk\"}], \"scene\": \"A person runs across the paved area near a gate at night.\"}",
+  "created_at": "2026-12-10T23:52:18.101109+00:00"
+}

@@ -184,3 +184,69 @@ def test_video_summary_one_sentence_and_facts_guard(monkeypatch) -> None:
     assert _facts_only_guard("2 entries were recorded at 12:00 and 12:04.", det) == (
         "2 entries were recorded at 12:00 and 12:04."
     )
+
+
+def test_step8_video_summary_llm_guard_and_new_intents(tmp_path, monkeypatch) -> None:
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    zones = load_zones_config("data/zones_footage1.yaml")
+    rules = load_rules_config()
+    p_walk = ObservedObject(label="person", color="black", description="dark hoodie", activity="walking", zone="sidewalk")
+    p_crouch = ObservedObject(label="person", color="black", description="dark hoodie", activity="crouching", zone="parked_car_area")
+    dog = ObservedObject(label="animal", color="brown", description="brown dog", activity="running", zone="road")
+
+    observations = [
+        Observation(
+            observation_id="obs_v1",
+            session_id="vid_s8",
+            source_type="video",
+            frame_id="F001",
+            timestamp="2026-12-10T02:00:00",
+            objects=[p_walk],
+            lighting="night",
+            scene_description="Person walking on sidewalk.",
+        ),
+        Observation(
+            observation_id="obs_v2",
+            session_id="vid_s8",
+            source_type="video",
+            frame_id="F002",
+            timestamp="2026-12-10T02:00:12",
+            objects=[p_crouch, dog],
+            lighting="night",
+            scene_description="Person crouching near parked car while dog runs.",
+        ),
+    ]
+
+    conn = connect(":memory:")
+    try:
+        init_schema(conn)
+        process_observations(conn, "vid_s8", observations, rules, zones)
+
+        # Deterministic template: 1 sentence, 12-second night clip, mentions alerts
+        s_det = video_summary(conn, "vid_s8", cache_dir=tmp_path / "c1")
+        assert s_det.endswith(".")
+        assert s_det.count(".") == 1
+        assert "12-second" in s_det
+        assert "night" in s_det
+
+        # LLM rewrite guard rejects rewrite with hallucinated number (99)
+        s_bad = video_summary(
+            conn,
+            "vid_s8",
+            llm=lambda _facts: "In a 99-second clip a person walked and raised 1 alert.",
+            cache_dir=tmp_path / "c2",
+        )
+        assert s_bad == s_det
+
+        # what_happened and object_inventory cite frame ids and include animal
+        wh = run_agent("What happened in the video?", conn, "vid_s8")
+        assert wh["intent"] == "what_happened"
+        assert "F001" in wh["answer"]
+        assert "F002" in wh["answer"]
+
+        inv = run_agent("What objects were in the video?", conn, "vid_s8")
+        assert inv["intent"] == "object_inventory"
+        assert "animal" in inv["answer"]
+        assert "F002" in inv["answer"]
+    finally:
+        conn.close()

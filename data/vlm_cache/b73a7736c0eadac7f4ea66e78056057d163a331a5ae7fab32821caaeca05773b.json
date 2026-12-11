@@ -1,0 +1,6 @@
+{
+  "key": "b73a7736c0eadac7f4ea66e78056057d163a331a5ae7fab32821caaeca05773b",
+  "model_used": "nvidia/nemotron-3.5-super-vl:free",
+  "raw_text": "{\"hazards\": {\"fire_or_smoke\": false, \"reason\": \"No flames or smoke plume are visible.\"}, \"lighting\": \"night\", \"notable\": \"A person in a red shirt and dark shorts is crouching near a gate on the paved area.\", \"objects\": [{\"activity\": \"crouching\", \"adjacent_to_vehicle\": false, \"color\": \"red\", \"confidence\": 0.75, \"description\": \"person in red shirt and dark shorts\", \"label\": \"person\", \"make_model\": null, \"zone\": \"sidewalk\"}], \"scene\": \"A person crouches near a gate on a paved area at night.\"}",
+  "created_at": "2026-12-10T23:52:15.714333+00:00"
+}

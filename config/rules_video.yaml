@@ -1,0 +1,18 @@
+presence_gap_seconds: 4
+
+entity_merge:
+  labels:
+    - person
+  gap_seconds: 10
+
+alert_cooldown_seconds: 15
+
+loitering:
+  dwell_seconds: 4
+  labels:
+    - person
+
+person_near_vehicle:
+  dwell_seconds: 3
+  labels:
+    - person

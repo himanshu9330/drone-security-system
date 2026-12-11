@@ -1,0 +1,6 @@
+{
+  "key": "4a26698b558e049d0bfacdb7f8c462bcd55819a2cc98f2cbafa81e1b6b91d305",
+  "model_used": "qwen/qwen3.8-27b",
+  "raw_text": "{\n  \"scene\": \"Aerial view of a grassy area with a person standing near a large plume of white smoke.\",\n  \"lighting\": \"day\",\n  \"objects\": [\n    {\n      \"label\": \"person\",\n      \"color\": \"black\",\n      \"make_model\": null,\n      \"description\": \"person in dark clothing\",\n      \"attire\": \"black clothing\",\n      \"carried_items\": [],\n      \"posture\": \"standing\",\n      \"interacting_with\": null,\n      \"body_part_contact\": null,\n      \"activity\": \"standing\",\n      \"zone\": \"unknown\",\n      \"adjacent_to_vehicle\": false\n    ,\n    \"confidence\": 0.9\n    }\n  ],\n  \"hazards\": {\n    \"fire_or_smoke\": true,\n    \"reason\": \"A large, dense plume of white smoke is rising from the ground, partially obscuring the scene.\"\n  }\n,\n  \"notable\": \"The smoke is the most prominent feature, originating from the lower center and billowing upwards and to the right.\"\n}",
+  "created_at": "2026-12-11T09:57:45.573048+00:00"
+}

@@ -1,0 +1,6 @@
+{
+  "key": "60e5176c95b67f90f849db3bcd8f026ba4aab6eacf9cacadc198f53ed38bd6cd",
+  "model_used": "nvidia/nemotron-3.5-super-vl:free",
+  "raw_text": "{\"hazards\": {\"fire_or_smoke\": false, \"reason\": \"No flames or rising smoke plume are visible; the red area is likely a reflection or lighting artifact.\"}, \"lighting\": \"night\", \"notable\": \"A person on a scooter is visible behind the gate near the road.\", \"objects\": [{\"activity\": \"standing\", \"adjacent_to_vehicle\": false, \"color\": \"red\", \"confidence\": 0.5, \"description\": \"person on scooter\", \"label\": \"person\", \"make_model\": null, \"zone\": \"road\"}], \"scene\": \"A nighttime view of a gated property with a person on a scooter near the road behind the gate.\"}",
+  "created_at": "2026-12-10T23:51:39.766787+00:00"
+}

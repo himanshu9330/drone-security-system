@@ -1,8 +1,9 @@
-"""Event-triggered OpenRouter VLM enrichment with model validation, cache, and circuit breaker."""
+"""OpenRouter Vision-Language Model client for DroneGuard frame perception."""
 
 from __future__ import annotations
 
 import base64
+from datetime import datetime, timezone
 import hashlib
 from io import BytesIO
 import json
@@ -14,7 +15,7 @@ import time
 from typing import Any, Literal, Optional
 
 from PIL import Image
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, field_validator
 import requests
 import yaml
 
@@ -24,19 +25,586 @@ from droneguard.schema import ObservedObject
 
 logger = logging.getLogger(__name__)
 
-PROMPT_VERSION = "v3"
+_OBJECT_LABELS = {"person", "car", "truck", "bus", "motorcycle", "bicycle", "animal", "other"}
+_ANIMAL_SYNONYMS = {"dog", "cat", "bird"}
+_ACTIVITIES = {
+    "walking",
+    "running",
+    "standing",
+    "crouching",
+    "loitering",
+    "entering",
+    "leaving",
+    "parked",
+    "driving",
+    "climbing",
+    "other",
+    "unknown",
+}
+_LIGHTING_VALUES = {"day", "night", "dusk_dawn", "unknown"}
+_POSTURES = {
+    "standing",
+    "crouching",
+    "kneeling",
+    "sitting",
+    "lying",
+    "running",
+    "walking",
+    "unknown",
+}
 
+
+def load_env_file(path: str | Path = ".env", override: bool = False) -> None:
+    """Load key=value pairs from .env into os.environ (no external deps)."""
+    env_path = Path(path)
+    if not env_path.exists():
+        return
+    for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, val = line.split("=", 1)
+        key = key.strip()
+        val = clean_env_value(val)
+        if key and (override or key not in os.environ):
+            os.environ[key] = val
+
+
+def clean_env_value(val: Optional[str]) -> str:
+    """Strip whitespace and matching surrounding single/double quotes."""
+    if not val:
+        return ""
+    cleaned = val.strip()
+    if len(cleaned) >= 2 and (
+        (cleaned[0] == '"' and cleaned[-1] == '"')
+        or (cleaned[0] == "'" and cleaned[-1] == "'")
+    ):
+        cleaned = cleaned[1:-1].strip()
+    return cleaned
+
+
+class ObjectState(BaseModel):
+    """Structured object perceived by the VLM in a single frame."""
+
+    label: Literal["person", "car", "truck", "bus", "motorcycle", "bicycle", "animal", "other"] = "other"
+    color: Optional[str] = None
+    make_model: Optional[str] = None
+    description: Optional[str] = None
+    attire: Optional[str] = None
+    carried_items: list[str] = Field(default_factory=list)
+    posture: Literal[
+        "standing",
+        "crouching",
+        "kneeling",
+        "sitting",
+        "lying",
+        "running",
+        "walking",
+        "unknown",
+    ] = "unknown"
+    interacting_with: Optional[str] = None
+    body_part_contact: Optional[str] = None
+    activity: Literal[
+        "walking",
+        "running",
+        "standing",
+        "crouching",
+        "loitering",
+        "entering",
+        "leaving",
+        "parked",
+        "driving",
+        "climbing",
+        "other",
+        "unknown",
+    ] = "unknown"
+    zone: str = "unknown"
+    adjacent_to_vehicle: bool = False
+    confidence: float = Field(default=0.5, ge=0.0, le=1.0)
+
+    @field_validator("label", mode="before")
+    @classmethod
+    def _coerce_label(cls, value: Any) -> str:
+        s = str(value or "").strip().lower()
+        if s in _OBJECT_LABELS:
+            return s
+        if s in _ANIMAL_SYNONYMS:
+            return "animal"
+        return "other"
+
+    @field_validator("activity", mode="before")
+    @classmethod
+    def _coerce_activity(cls, value: Any) -> str:
+        s = str(value or "").strip().lower()
+        return s if s in _ACTIVITIES else "unknown"
+
+    @field_validator("zone", mode="before")
+    @classmethod
+    def _coerce_zone(cls, value: Any) -> str:
+        s = str(value or "").strip()
+        return s if s else "unknown"
+
+    @field_validator("posture", mode="before")
+    @classmethod
+    def _coerce_posture(cls, value: Any) -> str:
+        s = str(value or "").strip().lower()
+        return s if s in _POSTURES else "unknown"
+
+    @field_validator("carried_items", mode="before")
+    @classmethod
+    def _coerce_carried_items(cls, value: Any) -> list[str]:
+        if not value:
+            return []
+        if isinstance(value, list):
+            return [str(v).strip() for v in value if str(v).strip()]
+        if isinstance(value, str) and value.strip():
+            return [value.strip()]
+        return []
+
+
+class HazardState(BaseModel):
+    """Fire or smoke hazard flag perceived by the VLM."""
+
+    fire_or_smoke: bool = False
+    reason: Optional[str] = None
+
+
+class FrameState(BaseModel):
+    """Complete structured VLM perception of a single frame."""
+
+    scene: str
+    lighting: Literal["day", "night", "dusk_dawn", "unknown"] = "unknown"
+    objects: list[ObjectState] = Field(default_factory=list)
+    hazards: HazardState = Field(default_factory=HazardState)
+    notable: Optional[str] = None
+
+    @field_validator("lighting", mode="before")
+    @classmethod
+    def _coerce_lighting(cls, value: Any) -> str:
+        s = str(value or "").strip().lower()
+        return s if s in _LIGHTING_VALUES else "unknown"
+
+
+class VlmResult(BaseModel):
+    """Result returned by OpenRouterVlm.describe()."""
+
+    frame_state: Optional[FrameState] = None
+    model_used: str = ""
+    latency_s: float = 0.0
+    from_cache: bool = False
+    error: Optional[str] = None
+    raw_text: Optional[str] = None
+
+
+FRAME_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["scene", "lighting", "objects", "hazards", "notable"],
+    "properties": {
+        "scene": {"type": "string"},
+        "lighting": {"type": "string", "enum": sorted(_LIGHTING_VALUES)},
+        "objects": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": [
+                    "label",
+                    "color",
+                    "make_model",
+                    "description",
+                    "attire",
+                    "carried_items",
+                    "posture",
+                    "interacting_with",
+                    "body_part_contact",
+                    "activity",
+                    "zone",
+                    "adjacent_to_vehicle",
+                    "confidence",
+                ],
+                "properties": {
+                    "label": {"type": "string", "enum": sorted(_OBJECT_LABELS)},
+                    "color": {"type": ["string", "null"]},
+                    "make_model": {"type": ["string", "null"]},
+                    "description": {"type": ["string", "null"]},
+                    "attire": {"type": ["string", "null"]},
+                    "carried_items": {"type": "array", "items": {"type": "string"}},
+                    "posture": {"type": "string", "enum": sorted(_POSTURES)},
+                    "interacting_with": {"type": ["string", "null"]},
+                    "body_part_contact": {"type": ["string", "null"]},
+                    "activity": {"type": "string", "enum": sorted(_ACTIVITIES)},
+                    "zone": {"type": "string"},
+                    "adjacent_to_vehicle": {"type": "boolean"},
+                    "confidence": {"type": "number"},
+                },
+            },
+        },
+        "hazards": {
+            "type": "object",
+            "additionalProperties": False,
+            "required": ["fire_or_smoke", "reason"],
+            "properties": {
+                "fire_or_smoke": {"type": "boolean"},
+                "reason": {"type": ["string", "null"]},
+            },
+        },
+        "notable": {"type": ["string", "null"]},
+    },
+}
+
+
+def strip_code_fences(raw_text: str) -> str:
+    """Remove surrounding markdown ```json ... ``` fences if present."""
+    text = raw_text.strip()
+    fence_match = re.match(
+        r"^```(?:json)?\s*\n?(.*?)\n?```$", text, flags=re.DOTALL | re.IGNORECASE
+    )
+    if fence_match:
+        return fence_match.group(1).strip()
+    return text
+
+
+def _parse_frame_state_json(raw_text: str) -> tuple[Optional[FrameState], Optional[str]]:
+    """Strip fences, slice first '{' to last '}', parse JSON, and validate FrameState."""
+    try:
+        cleaned = strip_code_fences(raw_text)
+        start = cleaned.find("{")
+        end = cleaned.rfind("}")
+        if start == -1 or end == -1 or end < start:
+            return None, "bad_json: no JSON object found"
+        data = json.loads(cleaned[start : end + 1])
+        return FrameState.model_validate(data), None
+    except (json.JSONDecodeError, ValidationError, TypeError, ValueError) as exc:
+        return None, f"bad_json: {exc}"
+
+
+class OpenRouterVlm:
+    """OpenRouter Vision-Language Model client with caching, retries, and fallback."""
+
+    ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
+
+    def __init__(
+        self,
+        api_key: str = "",
+        model: str = "nvidia/nemotron-3.5-super-vl:free",
+        fallback_model: str = "nvidia/nemotron-nano-12b-v2-vl:free",
+        cache_dir: str | Path = "data/vlm_cache",
+        replay: bool = False,
+        timeout_s: float = 60.0,
+        min_interval_s: float = 3.0,
+        max_calls: int = 200,
+        max_retries: int = 3,
+    ) -> None:
+        self.api_key = clean_env_value(api_key)
+        self.model = clean_env_value(model)
+        self.fallback_model = clean_env_value(fallback_model)
+        self.cache_dir = Path(cache_dir)
+        self.replay = replay
+        self.timeout_s = timeout_s
+        self.min_interval_s = min_interval_s
+        self.max_calls = max_calls
+        self.max_retries = max(0, int(max_retries))
+        self.dropped_fields: set[str] = set()
+
+        self._calls = 0
+        self._cache_hits = 0
+        self._failures = 0
+        self._total_latency_s = 0.0
+        self._last_call_monotonic: Optional[float] = None
+
+    def stats(self) -> dict[str, Any]:
+        return {
+            "calls": self._calls,
+            "cache_hits": self._cache_hits,
+            "failures": self._failures,
+            "total_latency_s": round(self._total_latency_s, 3),
+        }
+
+    def _cache_key(self, image_jpeg: bytes, system_prompt: str, user_text: str) -> str:
+        h = hashlib.sha256()
+        h.update(image_jpeg)
+        h.update(system_prompt.encode("utf-8"))
+        h.update(user_text.encode("utf-8"))
+        h.update(self.model.encode("utf-8"))
+        h.update(b"v1")
+        return h.hexdigest()
+
+    def _pace_request(self) -> None:
+        if self._last_call_monotonic is not None and self.min_interval_s > 0:
+            elapsed = time.monotonic() - self._last_call_monotonic
+            if elapsed < self.min_interval_s:
+                time.sleep(self.min_interval_s - elapsed)
+
+    def _build_payload(
+        self,
+        model_id: str,
+        b64_jpeg: str,
+        system_prompt: str,
+        user_text: str,
+    ) -> dict[str, Any]:
+        payload: dict[str, Any] = {
+            "model": model_id,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": user_text},
+                        {
+                            "type": "image_url",
+                            "image_url": {"url": f"data:image/jpeg;base64,{b64_jpeg}"},
+                        },
+                    ],
+                },
+            ],
+            "temperature": 0,
+            "max_tokens": 900,
+        }
+        if "response_format" not in self.dropped_fields:
+            payload["response_format"] = {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "frame_state",
+                    "strict": True,
+                    "schema": FRAME_SCHEMA,
+                },
+            }
+        if "reasoning" not in self.dropped_fields:
+            payload["reasoning"] = {"enabled": False}
+        return payload
+
+    def _post_with_retries(
+        self,
+        model_id: str,
+        b64_jpeg: str,
+        system_prompt: str,
+        user_text: str,
+    ) -> VlmResult:
+        headers = {
+            "Authorization": f"Bearer {self.api_key}",
+            "Content-Type": "application/json",
+        }
+        retry_waits = [1.0, 2.0, 4.0][: self.max_retries]
+        dropped_retried = False
+        json_retried = False
+
+        attempt = 0
+        while True:
+            self._pace_request()
+            payload = self._build_payload(model_id, b64_jpeg, system_prompt, user_text)
+            self._calls += 1
+            t0 = time.perf_counter()
+            self._last_call_monotonic = time.monotonic()
+
+            try:
+                resp = requests.post(
+                    self.ENDPOINT,
+                    headers=headers,
+                    json=payload,
+                    timeout=self.timeout_s,
+                )
+                latency = time.perf_counter() - t0
+                self._total_latency_s += latency
+            except (requests.Timeout, requests.ConnectionError, requests.RequestException) as exc:
+                latency = time.perf_counter() - t0
+                self._total_latency_s += latency
+                if attempt < len(retry_waits):
+                    time.sleep(retry_waits[attempt])
+                    attempt += 1
+                    continue
+                return VlmResult(model_used=model_id, latency_s=latency, error=str(exc))
+
+            if resp.status_code == 400 and not dropped_retried:
+                err_lower = resp.text.lower()
+                changed = False
+                if "response_format" in err_lower and "response_format" not in self.dropped_fields:
+                    self.dropped_fields.add("response_format")
+                    logger.warning("Dropping unsupported field 'response_format' for OpenRouter VLM.")
+                    changed = True
+                if "reasoning" in err_lower and "reasoning" not in self.dropped_fields:
+                    self.dropped_fields.add("reasoning")
+                    logger.warning("Dropping unsupported field 'reasoning' for OpenRouter VLM.")
+                    changed = True
+                if changed:
+                    dropped_retried = True
+                    continue
+                return VlmResult(
+                    model_used=model_id,
+                    latency_s=latency,
+                    error=f"http_400: {resp.text[:200]}",
+                )
+
+            if resp.status_code == 429 or resp.status_code >= 500:
+                if attempt < len(retry_waits):
+                    ra = resp.headers.get("Retry-After")
+                    wait_s = (
+                        float(ra)
+                        if (ra and ra.replace(".", "", 1).isdigit())
+                        else retry_waits[attempt]
+                    )
+                    time.sleep(wait_s)
+                    attempt += 1
+                    continue
+                return VlmResult(
+                    model_used=model_id,
+                    latency_s=latency,
+                    error=f"http_{resp.status_code}",
+                )
+
+            if resp.status_code >= 400:
+                return VlmResult(
+                    model_used=model_id,
+                    latency_s=latency,
+                    error=f"http_{resp.status_code}: {resp.text[:200]}",
+                )
+
+            body = resp.json()
+            content = (body.get("choices") or [{}])[0].get("message", {}).get("content")
+            if content is None or not str(content).strip():
+                if not json_retried:
+                    json_retried = True
+                    continue
+                return VlmResult(
+                    model_used=model_id,
+                    latency_s=latency,
+                    error="empty_response",
+                    raw_text=content,
+                )
+
+            raw_text = str(content)
+            frame_state, parse_err = _parse_frame_state_json(raw_text)
+            if parse_err is not None or frame_state is None:
+                if not json_retried:
+                    json_retried = True
+                    continue
+                return VlmResult(
+                    model_used=model_id,
+                    latency_s=latency,
+                    error=parse_err or "bad_json",
+                    raw_text=raw_text,
+                )
+
+            return VlmResult(
+                frame_state=frame_state,
+                model_used=model_id,
+                latency_s=latency,
+                from_cache=False,
+                raw_text=raw_text,
+            )
+
+    def describe_window(
+        self,
+        frames_jpeg: list[bytes],
+        question: str = "What is the person doing relative to the vehicle?",
+    ) -> Optional[str]:
+        """Run a multi-frame (up to 3 frames) window query for an entity. Returns None on failure."""
+        if not frames_jpeg or self.replay or not self.api_key or self._calls >= self.max_calls:
+            return None
+        content_parts: list[dict[str, Any]] = [{"type": "text", "text": question}]
+        for jb in frames_jpeg[:3]:
+            b64 = base64.b64encode(jb).decode("ascii")
+            content_parts.append({"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}})
+        headers = {"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"}
+        payload = {
+            "model": self.model,
+            "messages": [{"role": "user", "content": content_parts}],
+            "temperature": 0,
+            "max_tokens": 180,
+        }
+        try:
+            self._calls += 1
+            resp = requests.post(self.ENDPOINT, headers=headers, json=payload, timeout=self.timeout_s)
+            if resp.status_code != 200:
+                return None
+            txt = (resp.json().get("choices") or [{}])[0].get("message", {}).get("content")
+            return str(txt).strip() if txt else None
+        except Exception:
+            return None
+
+    def describe(
+        self,
+        image_jpeg: bytes,
+        system_prompt: str,
+        user_text: str,
+    ) -> VlmResult:
+        """Describe a JPEG image using cache, replay, primary model, and fallback."""
+        key = self._cache_key(image_jpeg, system_prompt, user_text)
+        cache_file = self.cache_dir / f"{key}.json"
+
+        # 1. Cache lookup
+        if cache_file.exists():
+            try:
+                cached = json.loads(cache_file.read_text(encoding="utf-8"))
+                raw_text = str(cached.get("raw_text", ""))
+                frame_state, parse_err = _parse_frame_state_json(raw_text)
+                if frame_state is not None and parse_err is None:
+                    self._cache_hits += 1
+                    return VlmResult(
+                        frame_state=frame_state,
+                        model_used=str(cached.get("model_used", self.model)),
+                        latency_s=0.0,
+                        from_cache=True,
+                        raw_text=raw_text,
+                    )
+            except Exception:
+                pass
+
+        # 2. Replay mode
+        if self.replay:
+            self._failures += 1
+            return VlmResult(model_used=self.model, error="cache_miss")
+
+        # 3. Missing API key
+        if not self.api_key:
+            self._failures += 1
+            return VlmResult(model_used=self.model, error="no_api_key")
+
+        # 4. Max calls cap
+        if self._calls >= self.max_calls:
+            self._failures += 1
+            return VlmResult(model_used=self.model, error="call_cap_reached")
+
+        b64_jpeg = base64.b64encode(image_jpeg).decode("ascii")
+        res = self._post_with_retries(self.model, b64_jpeg, system_prompt, user_text)
+
+        # 8. Fallback model once if primary still failed
+        if (
+            res.error is not None
+            and self.fallback_model
+            and self.fallback_model != self.model
+            and self._calls < self.max_calls
+        ):
+            res = self._post_with_retries(self.fallback_model, b64_jpeg, system_prompt, user_text)
+
+        if res.error is not None or res.frame_state is None:
+            self._failures += 1
+            return res
+
+        # 11. Write cache on success only
+        self.cache_dir.mkdir(parents=True, exist_ok=True)
+        cache_payload = {
+            "key": key,
+            "model_used": res.model_used,
+            "raw_text": res.raw_text,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        }
+        cache_file.write_text(json.dumps(cache_payload, indent=2), encoding="utf-8")
+        return res
+
+
+# ---------------------------------------------------------------------------
+# Temporary compatibility layer for existing perception.py / check_vlm.py /
+# legacy unit tests until Steps 2-6 replace perception.py and old tests.
+# ---------------------------------------------------------------------------
+
+PROMPT_VERSION = "v3"
 VLM_SYSTEM_PROMPT = (
     "You describe security-camera frames. Describe ONLY what is clearly visible in the frame. "
     "Mention every visible person group and vehicle. Never guess intent or identity. "
     "Report fire or smoke in hazards ONLY if actually visible. "
-    "Return ONLY valid JSON matching the schema: "
-    "{scene: str, objects: [{label, color, make_model, activity, zone_hint}], "
-    "people_count: int|null, vehicle_count: int|null, "
-    "hazards: [{type: 'fire'|'smoke'|'none', confidence: 'low'|'medium'|'high', where}], "
-    "emergency_vehicles_visible: bool, notable: str|null, uncertainty: str|null}."
+    "Return ONLY valid JSON."
 )
-
 ErrorType = Literal[
     "no_key",
     "text_only_model",
@@ -94,7 +662,7 @@ class VlmResponse(BaseModel):
     uncertainty: Optional[str] = None
 
 
-class VlmResult(BaseModel):
+class LegacyVlmResult(BaseModel):
     ok: bool
     data: Optional[VlmResponse] = None
     error_type: Optional[ErrorType] = None
@@ -116,26 +684,8 @@ class VlmRunStats(BaseModel):
     circuit_breaker_tripped: bool = False
 
 
-def clean_env_value(val: Optional[str]) -> str:
-    """Strip whitespace and matching surrounding single/double quotes."""
-    if not val:
-        return ""
-    cleaned = val.strip()
-    if len(cleaned) >= 2 and (
-        (cleaned[0] == '"' and cleaned[-1] == '"')
-        or (cleaned[0] == "'" and cleaned[-1] == "'")
-    ):
-        cleaned = cleaned[1:-1].strip()
-    return cleaned
-
-
 def load_dotenv_if_available() -> None:
-    try:
-        from dotenv import load_dotenv
-
-        load_dotenv()
-    except ImportError:
-        pass
+    load_env_file(".env")
 
 
 def load_vlm_config(path: Optional[Path | str] = None) -> VlmConfig:
@@ -149,19 +699,7 @@ def load_vlm_config(path: Optional[Path | str] = None) -> VlmConfig:
     return cfg
 
 
-def strip_code_fences(raw_text: str) -> str:
-    """Remove surrounding markdown ```json ... ``` fences if present."""
-    text = raw_text.strip()
-    fence_match = re.match(
-        r"^```(?:json)?\s*\n?(.*?)\n?```$", text, flags=re.DOTALL | re.IGNORECASE
-    )
-    if fence_match:
-        return fence_match.group(1).strip()
-    return text
-
-
 def extract_first_json_object(raw_text: str) -> str:
-    """Extract the first balanced {...} JSON object from text."""
     text = strip_code_fences(raw_text)
     start = text.find("{")
     if start == -1:
@@ -191,26 +729,18 @@ def extract_first_json_object(raw_text: str) -> str:
 
 
 def parse_vlm_json(raw_text: str) -> Optional[VlmResponse]:
-    """Parse and Pydantic-validate VLM JSON output; return None on any error."""
     try:
-        candidate = extract_first_json_object(raw_text)
-        data = json.loads(candidate)
+        data = json.loads(extract_first_json_object(raw_text))
         return VlmResponse.model_validate(data)
     except (json.JSONDecodeError, ValidationError, TypeError, ValueError):
         return None
 
 
 def parse_vlm_message(message: dict[str, Any]) -> tuple[Optional[VlmResponse], Optional[ErrorType], str]:
-    """Parse VLM chat message, checking content then reasoning/reasoning_content."""
-    candidates = [
-        message.get("content"),
-        message.get("reasoning"),
-        message.get("reasoning_content"),
-    ]
+    candidates = [message.get("content"), message.get("reasoning"), message.get("reasoning_content")]
     non_empty = [str(c).strip() for c in candidates if c is not None and str(c).strip()]
     if not non_empty:
         return None, "empty_response", "VLM returned empty content and reasoning."
-
     for text in non_empty:
         parsed = parse_vlm_json(text)
         if parsed is not None:
@@ -224,7 +754,6 @@ def build_user_prompt(
     yolo_objects: Optional[list[ObservedObject]] = None,
     zone_names: Optional[list[str]] = None,
 ) -> str:
-    """Build context-rich user prompt for the VLM."""
     lines = ["Describe this security-camera frame in JSON."]
     if ts:
         lines.append(f"Timestamp: {ts}")
@@ -232,35 +761,23 @@ def build_user_prompt(
         lines.append(f"Drone altitude: {altitude_m} m")
     if zone_names:
         lines.append(f"Property zones: {', '.join(zone_names)}")
-    if yolo_objects:
-        hints = ", ".join(f"{o.color or ''} {o.label} in {o.zone}".strip() for o in yolo_objects)
-        lines.append(f"YOLO hints (may be incomplete): {hints}")
-    else:
-        lines.append("YOLO hints (may be incomplete): none detected")
     return "\n".join(lines)
 
 
 def template_scene_description(objects: list[ObservedObject]) -> str:
-    """Deterministic fallback scene description generated from YOLO detections."""
     if not objects:
         return "No objects visible."
-
     vehicle_labels = {"car", "truck", "bus", "motorcycle"}
     vehicles = [o for o in objects if o.label in vehicle_labels]
     persons = [o for o in objects if o.label == "person"]
-    others = [o for o in objects if o.label not in vehicle_labels and o.label != "person"]
-
     parts: list[str] = []
     if vehicles:
         parts.append(f"{len(vehicles)} vehicle{'s' if len(vehicles) != 1 else ''}")
     if persons:
         parts.append(f"{len(persons)} person{'s' if len(persons) != 1 else ''}")
-    if others:
-        parts.append(f"{len(others)} other object{'s' if len(others) != 1 else ''}")
-
-    summary_head = " and ".join(parts) + " visible"
-    details = "; ".join(f"{o.label} in {o.zone}" for o in objects)
-    return f"{summary_head}; {details}."
+    if not parts:
+        parts.append(f"{len(objects)} object{'s' if len(objects) != 1 else ''}")
+    return " and ".join(parts) + " visible; " + "; ".join(f"{o.label} in {o.zone}" for o in objects) + "."
 
 
 def should_trigger_vlm_budget(
@@ -274,19 +791,12 @@ def should_trigger_vlm_budget(
     prev_hazards: set[str],
     every_n_frames: int = 3,
 ) -> bool:
-    """Budget planner: first frame, count change, hazard change, zone change, or every Nth frame."""
-    if sample_idx == 0:
-        return True
-    if current_counts != prev_counts:
-        return True
-    if current_hazards != prev_hazards:
+    if sample_idx == 0 or current_counts != prev_counts or current_hazards != prev_hazards:
         return True
     for tid, zone in current_tracks.items():
         if tid not in prev_tracks or prev_tracks[tid] != zone:
             return True
-    if last_vlm_sample_idx is None or (sample_idx - last_vlm_sample_idx) >= every_n_frames:
-        return True
-    return False
+    return last_vlm_sample_idx is None or (sample_idx - last_vlm_sample_idx) >= every_n_frames
 
 
 def should_trigger_vlm(
@@ -295,13 +805,10 @@ def should_trigger_vlm(
     seconds_since_last: float,
     interval_s: float = 10.0,
 ) -> bool:
-    """Return True only when a new track appears, a track changes zone, or interval_s elapsed."""
     if not current_tracks:
         return False
     for tid, zone in current_tracks.items():
-        if tid not in prev_tracks:
-            return True
-        if prev_tracks[tid] != zone:
+        if tid not in prev_tracks or prev_tracks[tid] != zone:
             return True
     return seconds_since_last >= interval_s
 
@@ -311,22 +818,15 @@ def encode_jpeg_base64(
     max_side: int = 768,
     quality: int = 80,
 ) -> tuple[bytes, str]:
-    """Resize image to max_side and return (jpeg_bytes, base64_jpeg_str)."""
-    if isinstance(image_bytes_or_pil, Image.Image):
-        img = image_bytes_or_pil.convert("RGB")
-    else:
-        img = Image.open(BytesIO(image_bytes_or_pil)).convert("RGB")
-
+    img = image_bytes_or_pil.convert("RGB") if isinstance(image_bytes_or_pil, Image.Image) else Image.open(BytesIO(image_bytes_or_pil)).convert("RGB")
     w, h = img.size
     if max(w, h) > max_side:
         scale = max_side / float(max(w, h))
         img = img.resize((max(1, int(w * scale)), max(1, int(h * scale))))
-
     buf = BytesIO()
     img.save(buf, format="JPEG", quality=quality)
     jpeg_bytes = buf.getvalue()
-    b64 = base64.b64encode(jpeg_bytes).decode("ascii")
-    return jpeg_bytes, b64
+    return jpeg_bytes, base64.b64encode(jpeg_bytes).decode("ascii")
 
 
 def compute_cache_key(jpeg_bytes: bytes, model_id: str, prompt_version: str = PROMPT_VERSION) -> str:
@@ -346,12 +846,10 @@ def validate_model(
     timeout_s: float = 15.0,
     use_cache: bool = True,
 ) -> ModelCheck:
-    """Verify via OpenRouter /models that model_id supports image input and response_format."""
     clean_url = base_url.rstrip("/")
     clean_id = clean_env_value(model_id)
     if not clean_id:
         return ModelCheck(ok=False, message="OPENROUTER_MODEL is empty.")
-
     try:
         models_list = _MODELS_CACHE.get(clean_url) if use_cache else None
         if models_list is None:
@@ -360,43 +858,28 @@ def validate_model(
             models_list = resp.json().get("data", [])
             if use_cache:
                 _MODELS_CACHE[clean_url] = models_list
-
         entry = next((m for m in models_list if m.get("id") == clean_id), None)
         if entry is None:
-            return ModelCheck(
-                ok=None,
-                message=f"Model {clean_id!r} not found in /models list; could not verify.",
-            )
-
+            return ModelCheck(ok=None, message=f"Model {clean_id!r} not found; could not verify.")
         arch = entry.get("architecture") or {}
         modalities = [str(x).lower() for x in (arch.get("input_modalities") or [])]
         supported_params = [str(x).lower() for x in (entry.get("supported_parameters") or [])]
         supports_images = "image" in modalities
         supports_schema = "response_format" in supported_params
-
         if not supports_images:
             return ModelCheck(
                 ok=False,
                 supports_images=False,
                 supports_json_schema=supports_schema,
-                message=(
-                    f"Model {clean_id} is text-only; set OPENROUTER_MODEL to a vision model "
-                    "such as nvidia/nemotron-3.5-super-vl:free"
-                ),
+                message=f"Model {clean_id} is text-only; set OPENROUTER_MODEL to a vision model such as nvidia/nemotron-3.5-super-vl:free",
             )
-
-        return ModelCheck(
-            ok=True,
-            supports_images=True,
-            supports_json_schema=supports_schema,
-            message=f"Model {clean_id} verified (images=True, json_schema={supports_schema}).",
-        )
+        return ModelCheck(ok=True, supports_images=True, supports_json_schema=supports_schema, message=f"Model {clean_id} verified.")
     except Exception:
         return ModelCheck(ok=None, message="could not verify")
 
 
 class VlmClient:
-    """OpenRouter VLM client with model check, disk cache, retry/backoff, fallback, and circuit breaker."""
+    """Legacy wrapper retained temporarily until perception.py is updated."""
 
     def __init__(
         self,
@@ -408,163 +891,65 @@ class VlmClient:
         config: Optional[VlmConfig] = None,
         verify_model: bool = True,
     ) -> None:
-        load_dotenv_if_available()
+        load_env_file(".env")
         self.cfg = config if config is not None else load_vlm_config()
         self.max_calls = max_calls
         self.cache_dir = Path(cache_dir if cache_dir is not None else self.cfg.cache_dir)
-        self.api_key = clean_env_value(
-            api_key if api_key is not None else os.environ.get("OPENROUTER_API_KEY", "")
-        )
-        self.model = clean_env_value(
-            model
-            if model is not None
-            else os.environ.get("OPENROUTER_MODEL", "nvidia/nemotron-3.5-super-vl:free")
-        )
-        self.fallback_model = clean_env_value(
-            fallback_model
-            if fallback_model is not None
-            else os.environ.get("OPENROUTER_FALLBACK_MODEL", "")
-        )
+        self.api_key = clean_env_value(api_key if api_key is not None else os.environ.get("OPENROUTER_API_KEY", ""))
+        self.model = clean_env_value(model if model is not None else os.environ.get("OPENROUTER_MODEL", "nvidia/nemotron-3.5-super-vl:free"))
+        self.fallback_model = clean_env_value(fallback_model if fallback_model is not None else os.environ.get("OPENROUTER_FALLBACK_MODEL", ""))
         self.verify_model = verify_model
         self._model_check: Optional[ModelCheck] = None
         self.stats = VlmRunStats()
         self._consecutive_rate_limits = 0
-        self._last_http_call_monotonic: Optional[float] = None
         self.calls_made = 0
         self.calls_failed = 0
 
-    def _record_failure(self, frame_id: str, result: VlmResult) -> VlmResult:
+    def _record_failure(self, frame_id: str, result: LegacyVlmResult) -> LegacyVlmResult:
         err = result.error_type or "bad_json"
         self.stats.failed_by_error[err] = self.stats.failed_by_error.get(err, 0) + 1
         self.calls_failed += 1
-        logger.warning(
-            "VLM failure frame=%s error_type=%s http_status=%s msg=%s",
-            frame_id,
-            err,
-            result.http_status,
-            result.message,
-        )
+        logger.warning("VLM failure frame=%s error_type=%s http_status=%s msg=%s", frame_id, err, result.http_status, result.message)
         return result
 
-    def _check_model_once(self) -> ModelCheck:
-        if self._model_check is None:
-            if self.verify_model:
-                self._model_check = validate_model(self.model, base_url=self.cfg.base_url)
-            else:
-                self._model_check = ModelCheck(ok=True, supports_images=True, supports_json_schema=True)
-        return self._model_check
-
-    def _build_payload(
-        self,
-        model_id: str,
-        b64: str,
-        user_prompt: str,
-        include_reasoning: bool,
-        include_schema: bool,
-    ) -> dict[str, Any]:
-        payload: dict[str, Any] = {
-            "model": model_id,
-            "messages": [
-                {"role": "system", "content": VLM_SYSTEM_PROMPT},
-                {
-                    "role": "user",
-                    "content": [
-                        {"type": "text", "text": user_prompt},
-                        {
-                            "type": "image_url",
-                            "image_url": {"url": f"data:image/jpeg;base64,{b64}"},
-                        },
-                    ],
-                },
-            ],
-            "max_completion_tokens": self.cfg.max_completion_tokens,
-            "temperature": 0.0,
-        }
-        if include_reasoning and self.cfg.reasoning is not None:
-            payload["reasoning"] = self.cfg.reasoning
-        if include_schema and self.cfg.use_json_schema:
-            payload["response_format"] = {
-                "type": "json_schema",
-                "json_schema": {
-                    "name": "drone_frame_description",
-                    "strict": True,
-                    "schema": VlmResponse.model_json_schema(),
-                },
-            }
-        return payload
-
-    def _call_model_with_retries(
-        self,
-        model_id: str,
-        b64: str,
-        user_prompt: str,
-        supports_schema: bool,
-    ) -> VlmResult:
-        headers = {
-            "Authorization": f"Bearer {self.api_key}",
-            "Content-Type": "application/json",
-            "HTTP-Referer": "DroneGuard",
-            "X-Title": "DroneGuard",
-        }
+    def _call_model_with_retries(self, model_id: str, b64: str, user_prompt: str, supports_schema: bool) -> LegacyVlmResult:
+        headers = {"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"}
         include_reasoning = True
         include_schema = supports_schema and self.cfg.use_json_schema
-
         total_attempts = 1 + max(0, self.cfg.max_retries)
         for attempt in range(total_attempts):
-            payload = self._build_payload(
-                model_id, b64, user_prompt, include_reasoning, include_schema
-            )
+            payload: dict[str, Any] = {
+                "model": model_id,
+                "messages": [
+                    {"role": "system", "content": VLM_SYSTEM_PROMPT},
+                    {"role": "user", "content": [{"type": "text", "text": user_prompt}, {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}}]},
+                ],
+                "temperature": 0.0,
+            }
+            if include_reasoning and self.cfg.reasoning is not None:
+                payload["reasoning"] = self.cfg.reasoning
+            if include_schema:
+                payload["response_format"] = {"type": "json_schema", "json_schema": {"name": "drone_frame_description", "strict": True, "schema": VlmResponse.model_json_schema()}}
             t0 = time.perf_counter()
             try:
-                resp = requests.post(
-                    f"{self.cfg.base_url}/chat/completions",
-                    headers=headers,
-                    json=payload,
-                    timeout=self.cfg.timeout_s,
-                )
+                resp = requests.post(f"{self.cfg.base_url}/chat/completions", headers=headers, json=payload, timeout=self.cfg.timeout_s)
                 latency = time.perf_counter() - t0
             except requests.Timeout:
                 latency = time.perf_counter() - t0
                 if attempt < total_attempts - 1:
-                    wait_s = self.cfg.backoff_seconds[min(attempt, len(self.cfg.backoff_seconds) - 1)]
-                    time.sleep(wait_s)
+                    time.sleep(self.cfg.backoff_seconds[min(attempt, len(self.cfg.backoff_seconds) - 1)])
                     continue
-                return VlmResult(
-                    ok=False,
-                    error_type="timeout",
-                    latency_s=latency,
-                    model_used=model_id,
-                    message="Request timed out",
-                )
+                return LegacyVlmResult(ok=False, error_type="timeout", latency_s=latency, model_used=model_id, message="Request timed out")
             except requests.RequestException as exc:
-                latency = time.perf_counter() - t0
-                return VlmResult(
-                    ok=False,
-                    error_type="http_4xx",
-                    latency_s=latency,
-                    model_used=model_id,
-                    message=str(exc),
-                )
-
-            status = resp.status_code
-            if status == 429:
+                return LegacyVlmResult(ok=False, error_type="http_4xx", latency_s=time.perf_counter() - t0, model_used=model_id, message=str(exc))
+            if resp.status_code == 429:
                 if attempt < total_attempts - 1:
                     ra = resp.headers.get("Retry-After")
-                    wait_s = float(ra) if (ra and ra.replace(".", "", 1).isdigit()) else (
-                        self.cfg.backoff_seconds[min(attempt, len(self.cfg.backoff_seconds) - 1)]
-                    )
+                    wait_s = float(ra) if (ra and ra.replace(".", "", 1).isdigit()) else self.cfg.backoff_seconds[min(attempt, len(self.cfg.backoff_seconds) - 1)]
                     time.sleep(wait_s)
                     continue
-                return VlmResult(
-                    ok=False,
-                    error_type="rate_limited",
-                    http_status=429,
-                    latency_s=latency,
-                    model_used=model_id,
-                    message="Rate limited (429)",
-                )
-
-            if status == 400:
+                return LegacyVlmResult(ok=False, error_type="rate_limited", http_status=429, latency_s=latency, model_used=model_id, message="Rate limited (429)")
+            if resp.status_code == 400:
                 body_lower = resp.text.lower()
                 if include_reasoning and ("reasoning" in body_lower or "unsupported" in body_lower):
                     include_reasoning = False
@@ -572,136 +957,49 @@ class VlmClient:
                 if include_schema and ("response_format" in body_lower or "json_schema" in body_lower):
                     include_schema = False
                     continue
-                return VlmResult(
-                    ok=False,
-                    error_type="http_4xx",
-                    http_status=status,
-                    latency_s=latency,
-                    model_used=model_id,
-                    message=resp.text[:200],
-                )
-
-            if 400 <= status < 500:
-                return VlmResult(
-                    ok=False,
-                    error_type="http_4xx",
-                    http_status=status,
-                    latency_s=latency,
-                    model_used=model_id,
-                    message=resp.text[:200],
-                )
-
-            if status >= 500:
-                if attempt < total_attempts - 1:
-                    wait_s = self.cfg.backoff_seconds[min(attempt, len(self.cfg.backoff_seconds) - 1)]
-                    time.sleep(wait_s)
-                    continue
-                return VlmResult(
-                    ok=False,
-                    error_type="http_4xx",
-                    http_status=status,
-                    latency_s=latency,
-                    model_used=model_id,
-                    message=resp.text[:200],
-                )
-
+                return LegacyVlmResult(ok=False, error_type="http_4xx", http_status=400, latency_s=latency, model_used=model_id, message=resp.text[:200])
+            if resp.status_code >= 400:
+                return LegacyVlmResult(ok=False, error_type="http_4xx", http_status=resp.status_code, latency_s=latency, model_used=model_id, message=resp.text[:200])
             body = resp.json()
             msg = (body.get("choices") or [{}])[0].get("message", {})
-            usage = body.get("usage") or {}
-            tokens = usage.get("total_tokens")
             parsed, err_type, err_msg = parse_vlm_message(msg)
             if parsed is not None:
-                return VlmResult(
-                    ok=True,
-                    data=parsed,
-                    http_status=status,
-                    latency_s=latency,
-                    model_used=model_id,
-                    tokens=tokens,
-                )
-            return VlmResult(
-                ok=False,
-                error_type=err_type,
-                http_status=status,
-                latency_s=latency,
-                model_used=model_id,
-                tokens=tokens,
-                message=err_msg,
-            )
+                return LegacyVlmResult(ok=True, data=parsed, http_status=resp.status_code, latency_s=latency, model_used=model_id)
+            return LegacyVlmResult(ok=False, error_type=err_type, http_status=resp.status_code, latency_s=latency, model_used=model_id, message=err_msg)
+        return LegacyVlmResult(ok=False, error_type="http_4xx", model_used=model_id, message="Exhausted retries")
 
-        return VlmResult(ok=False, error_type="http_4xx", model_used=model_id, message="Exhausted retries")
-
-    def describe_frame(
-        self,
-        image: bytes | Image.Image,
-        frame_id: str = "F000",
-        user_prompt: Optional[str] = None,
-    ) -> VlmResult:
-        """Describe frame with caching, model validation, fallback, and circuit breaker."""
-        jpeg_bytes, b64 = encode_jpeg_base64(
-            image, max_side=self.cfg.max_image_side, quality=self.cfg.jpeg_quality
-        )
+    def describe_frame(self, image: bytes | Image.Image, frame_id: str = "F000", user_prompt: Optional[str] = None) -> LegacyVlmResult:
+        jpeg_bytes, b64 = encode_jpeg_base64(image, max_side=self.cfg.max_image_side, quality=self.cfg.jpeg_quality)
         cache_key = compute_cache_key(jpeg_bytes, self.model, PROMPT_VERSION)
         cache_file = self.cache_dir / f"{cache_key}.json"
         if cache_file.exists():
             cached = parse_vlm_json(cache_file.read_text(encoding="utf-8"))
             if cached is not None:
                 self.stats.cache_hits += 1
-                return VlmResult(ok=True, data=cached, model_used=self.model, from_cache=True)
-
+                return LegacyVlmResult(ok=True, data=cached, model_used=self.model, from_cache=True)
         if not self.api_key:
-            return self._record_failure(
-                frame_id,
-                VlmResult(ok=False, error_type="no_key", model_used=self.model, message="OPENROUTER_API_KEY missing"),
-            )
-
+            return self._record_failure(frame_id, LegacyVlmResult(ok=False, error_type="no_key", model_used=self.model, message="OPENROUTER_API_KEY missing"))
         if self.stats.circuit_breaker_tripped or self.calls_made >= self.max_calls:
-            return VlmResult(
-                ok=False,
-                error_type="rate_limited" if self.stats.circuit_breaker_tripped else "no_key",
-                model_used=self.model,
-                message="Circuit breaker open or max_calls reached",
-            )
-
-        mcheck = self._check_model_once()
-        if mcheck.ok is False and not mcheck.supports_images:
-            logger.error(mcheck.message)
-            return self._record_failure(
-                frame_id,
-                VlmResult(ok=False, error_type="text_only_model", model_used=self.model, message=mcheck.message),
-            )
-
-        if self._last_http_call_monotonic is not None and self.cfg.min_call_interval_s > 0:
-            elapsed = time.monotonic() - self._last_http_call_monotonic
-            if elapsed < self.cfg.min_call_interval_s:
-                time.sleep(self.cfg.min_call_interval_s - elapsed)
-
+            return LegacyVlmResult(ok=False, error_type="rate_limited" if self.stats.circuit_breaker_tripped else "no_key", model_used=self.model, message="Circuit breaker open or max_calls reached")
+        if self._model_check is None:
+            self._model_check = validate_model(self.model, base_url=self.cfg.base_url) if self.verify_model else ModelCheck(ok=True, supports_images=True, supports_json_schema=True)
+        if self._model_check.ok is False and not self._model_check.supports_images:
+            return self._record_failure(frame_id, LegacyVlmResult(ok=False, error_type="text_only_model", model_used=self.model, message=self._model_check.message))
         self.calls_made += 1
         self.stats.attempted += 1
-        prompt_text = user_prompt or build_user_prompt()
-        supports_schema = mcheck.supports_json_schema if mcheck.ok is True else True
-
-        self._last_http_call_monotonic = time.monotonic()
-        result = self._call_model_with_retries(self.model, b64, prompt_text, supports_schema)
+        result = self._call_model_with_retries(self.model, b64, user_prompt or build_user_prompt(), True)
         if not result.ok and self.fallback_model and self.fallback_model != self.model:
-            result = self._call_model_with_retries(self.fallback_model, b64, prompt_text, True)
-
-        self.stats.total_latency_s += result.latency_s
-        if self.stats.attempted > 0:
-            self.stats.average_latency_s = self.stats.total_latency_s / self.stats.attempted
-
+            result = self._call_model_with_retries(self.fallback_model, b64, user_prompt or build_user_prompt(), True)
         if result.ok and result.data is not None:
             self._consecutive_rate_limits = 0
             self.stats.succeeded += 1
             self.cache_dir.mkdir(parents=True, exist_ok=True)
             cache_file.write_text(result.data.model_dump_json(), encoding="utf-8")
             return result
-
         if result.error_type == "rate_limited":
             self._consecutive_rate_limits += 1
             if self._consecutive_rate_limits >= 3:
                 self.stats.circuit_breaker_tripped = True
         else:
             self._consecutive_rate_limits = 0
-
         return self._record_failure(frame_id, result)

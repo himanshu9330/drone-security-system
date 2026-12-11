@@ -1,0 +1,6 @@
+{
+  "key": "7f73abdc097085d7fef17cc6df9ad1da7ec2fd856025e6cd235a5912da93fa68",
+  "model_used": "qwen/qwen3.8-27b",
+  "raw_text": "{\"scene\": \"A person with a backpack is crouching beside a parked car on the sidewalk at night.\", \"lighting\": \"night\", \"objects\": [{\"label\": \"person\", \"color\": \"black\", \"make_model\": null, \"description\": \"black jacket with backpack\", \"attire\": \"black jacket\", \"carried_items\": [\"backpack\"], \"posture\": \"crouching\", \"interacting_with\": \"car_door\", \"body_part_contact\": \"hand_on_door_handle\", \"activity\": \"crouching\", \"zone\": \"sidewalk\", \"adjacent_to_vehicle\": true, \"confidence\": 0.9}, {\"label\": \"car\", \"color\": \"silver\", \"make_model\": null, \"description\": \"silver sedan parked on street\", \"attire\": null, \"carried_items\": [], \"posture\": \"unknown\", \"interacting_with\": null, \"body_part_contact\": null, \"activity\": \"parked\", \"zone\": \"parked_car_area\", \"adjacent_to_vehicle\": false, \"confidence\": 0.95}], \"hazards\": {\"fire_or_smoke\": false, \"reason\": \"No flames or smoke visible in the frame.\"}, \"notable\": \"Person is interacting with the car door while crouching.\"}",
+  "created_at": "2026-12-11T09:41:35.435873+00:00"
+}

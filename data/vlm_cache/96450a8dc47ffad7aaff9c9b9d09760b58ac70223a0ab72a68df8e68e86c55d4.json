@@ -1,0 +1,6 @@
+{
+  "key": "96450a8dc47ffad7aaff9c9b9d09760b58ac70223a0ab72a68df8e68e86c55d4",
+  "model_used": "nvidia/nemotron-3.5-super-vl:free",
+  "raw_text": "{\"hazards\": {\"fire_or_smoke\": false, \"reason\": \"No flames or smoke plume visible.\"}, \"lighting\": \"night\", \"notable\": \"Person using ATM with a long stick.\", \"objects\": [{\"activity\": \"standing\", \"adjacent_to_vehicle\": false, \"color\": \"gray\", \"confidence\": 0.9, \"description\": \"hoodie, cap, backpack\", \"label\": \"person\", \"make_model\": null, \"zone\": \"sidewalk\"}], \"scene\": \"A person in a hoodie and cap stands at an ATM using a long stick.\"}",
+  "created_at": "2026-12-11T00:01:19.924991+00:00"
+}

@@ -1,0 +1,6 @@
+{
+  "key": "2630b29f5942102a5c1cf7a0d6005e2c7cf553123748777b2fc74a419f50f35b",
+  "model_used": "nvidia/nemotron-3.5-super-vl:free",
+  "raw_text": "{\"hazards\": {\"fire_or_smoke\": false, \"reason\": \"No flames or smoke plume visible; only normal night lighting and reflections.\"}, \"lighting\": \"night\", \"notable\": \"A person in a hoodie and cap is using a long tool to interact with an ATM at night.\", \"objects\": [{\"activity\": \"standing\", \"adjacent_to_vehicle\": false, \"color\": \"gray\", \"confidence\": 0.9, \"description\": \"hoodie, cap, backpack\", \"label\": \"person\", \"make_model\": null, \"zone\": \"sidewalk\"}], \"scene\": \"A person stands at an ATM at night using a long tool.\"}",
+  "created_at": "2026-12-11T00:01:22.757290+00:00"
+}

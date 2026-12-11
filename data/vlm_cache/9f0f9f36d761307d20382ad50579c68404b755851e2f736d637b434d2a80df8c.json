@@ -1,0 +1,6 @@
+{
+  "key": "9f0f9f36d761307d20382ad50579c68404b755851e2f736d637b434d2a80df8c",
+  "model_used": "nvidia/nemotron-3.5-super-vl:free",
+  "raw_text": "{\"hazards\": {\"fire_or_smoke\": false, \"reason\": \"No flames or smoke plume visible.\"}, \"lighting\": \"night\", \"notable\": \"A person in a red and black top runs past a parked scooter.\", \"objects\": [{\"activity\": \"running\", \"adjacent_to_vehicle\": true, \"color\": \"red and black\", \"confidence\": 0.9, \"description\": \"red and black top with dark pants\", \"label\": \"person\", \"make_model\": null, \"zone\": \"parked_car_area\"}, {\"activity\": \"parked\", \"adjacent_to_vehicle\": false, \"color\": \"black\", \"confidence\": 0.95, \"description\": \"black scooter parked on tiles\", \"label\": \"motorcycle\", \"make_model\": null, \"zone\": \"parked_car_area\"}], \"scene\": \"A person runs past a parked scooter on a tiled area at night.\"}",
+  "created_at": "2026-12-10T23:52:27.599877+00:00"
+}

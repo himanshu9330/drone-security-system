@@ -258,3 +258,47 @@ def session_stats(conn: sqlite3.Connection, session_id: str) -> dict[str, Any]:
         "alert_counts": alert_counts,
         "total_alerts": sum(alert_counts.values()),
     }
+
+
+def session_detections(conn: sqlite3.Connection, session_id: str) -> list[dict[str, Any]]:
+    """Return all detections with frame timestamps for a session in chronological order."""
+    cur = conn.execute(
+        """
+        SELECT d.*, f.ts
+        FROM detections d
+        JOIN frames f
+          ON d.session_id = f.session_id AND d.frame_id = f.frame_id
+        WHERE d.session_id = ?
+        ORDER BY f.ts_epoch ASC, d.id ASC
+        """,
+        (session_id,),
+    )
+    return _rows_to_dicts(cur.fetchall())
+
+
+def session_events(conn: sqlite3.Connection, session_id: str) -> list[dict[str, Any]]:
+    """Return all presence events for a session with entity metadata."""
+    cur = conn.execute(
+        """
+        SELECT e.*, ent.color AS entity_color, ent.make_model AS entity_make_model
+        FROM events e
+        LEFT JOIN entities ent
+          ON e.entity_id = ent.entity_id AND e.session_id = ent.session_id
+        WHERE e.session_id = ?
+        ORDER BY e.start_ts ASC, e.event_id ASC
+        """,
+        (session_id,),
+    )
+    return _rows_to_dicts(cur.fetchall())
+
+
+def list_sessions(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+    """Return available sessions with source_type and creation timestamp."""
+    cur = conn.execute(
+        """
+        SELECT session_id, source_type, created_at, notes
+        FROM sessions
+        ORDER BY created_at DESC, session_id ASC
+        """
+    )
+    return _rows_to_dicts(cur.fetchall())

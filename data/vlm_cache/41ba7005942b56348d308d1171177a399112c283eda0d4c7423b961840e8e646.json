@@ -1,0 +1,6 @@
+{
+  "key": "41ba7005942b56348d308d1171177a399112c283eda0d4c7423b961840e8e646",
+  "model_used": "nvidia/nemotron-3.5-super-vl:free",
+  "raw_text": "{\"hazards\": {\"fire_or_smoke\": false, \"reason\": \"No fire or smoke visible; red glow is lamp glare/reflection.\"}, \"lighting\": \"night\", \"notable\": \"Person using ATM at gas station at night.\", \"objects\": [{\"activity\": \"standing\", \"adjacent_to_vehicle\": false, \"color\": \"gray\", \"confidence\": 0.9, \"description\": \"Person wearing hoodie, cap, mask, backpack, using ATM.\", \"label\": \"person\", \"make_model\": null, \"zone\": \"sidewalk\"}, {\"activity\": \"parked\", \"adjacent_to_vehicle\": false, \"color\": null, \"confidence\": 0.8, \"description\": \"Gas pump island under canopy.\", \"label\": \"other\", \"make_model\": null, \"zone\": \"road\"}, {\"activity\": \"parked\", \"adjacent_to_vehicle\": false, \"color\": null, \"confidence\": 0.8, \"description\": \"Gas pump island under canopy.\", \"label\": \"other\", \"make_model\": null, \"zone\": \"road\"}], \"scene\": \"gas station ATM area at night\"}",
+  "created_at": "2026-12-11T00:00:13.186846+00:00"
+}

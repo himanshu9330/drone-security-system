@@ -4,6 +4,12 @@ night_hours:
 
 presence_gap_seconds: 45
 
+entity_merge:
+  labels: []
+  gap_seconds: 0
+
+alert_cooldown_seconds: 0
+
 entry_zones:
   - main_gate
 
@@ -11,6 +17,15 @@ loitering:
   dwell_seconds: 60
   labels:
     - person
+
+person_near_vehicle:
+  dwell_seconds: 3
+  labels:
+    - person
+
+fire_smoke:
+  confirm_frames: 2
+  rearm_clear_frames: 3
 
 restricted_zone:
   labels:
@@ -59,7 +74,20 @@ severities:
   loitering: high
   restricted_zone: critical
   fire_smoke_hazard: critical
+  vehicle_tampering: critical
   low_battery: medium
   altitude_violation: medium
   repeated_vehicle_entry: medium
   probable_responder: low
+
+recommendations:
+  night_person: "Verify who is at the {zone}. Review frames {first_frame}-{last_frame} and notify the site guard."
+  loitering: "Check the live view of the {zone}. If the person is unauthorised, send a patrol."
+  restricted_zone: "Treat as a possible intrusion. Notify security now and review frames {first_frame}-{last_frame}."
+  low_battery: "Return the drone to its dock and recharge before the next patrol."
+  altitude_violation: "Bring the drone back inside the allowed altitude range and inspect the flight controller."
+  repeated_vehicle_entry: "Check the entry log and confirm this vehicle is expected."
+  person_near_vehicle: "Possible vehicle tampering. Review frames {first_frame}-{last_frame} and dispatch a patrol."
+  vehicle_tampering: "Possible vehicle tampering. Review frames {first_frame}-{last_frame} and dispatch security immediately."
+  fire_smoke_hazard: "Confirm on the live feed. If real, call emergency services and alert site staff."
+  probable_responder: "Keep airspace clear for emergency responders and continue monitoring."

@@ -1,0 +1,6 @@
+{
+  "key": "b7e8d3af9136b18f64446d81142e915fa478341165d58c726f3b561e6b795ab6",
+  "model_used": "nvidia/nemotron-3.5-super-vl:free",
+  "raw_text": "{\"hazards\": {\"fire_or_smoke\": false, \"reason\": \"No flames or smoke plume visible.\"}, \"lighting\": \"night\", \"notable\": \"A person is standing behind a gate near a parked car area.\", \"objects\": [{\"activity\": \"standing\", \"adjacent_to_vehicle\": false, \"color\": \"light\", \"confidence\": 0.7, \"description\": \"person behind gate\", \"label\": \"person\", \"make_model\": null, \"zone\": \"parked_car_area\"}], \"scene\": \"A person stands behind a gate at night near a parked car area.\"}",
+  "created_at": "2026-12-10T23:51:52.201457+00:00"
+}

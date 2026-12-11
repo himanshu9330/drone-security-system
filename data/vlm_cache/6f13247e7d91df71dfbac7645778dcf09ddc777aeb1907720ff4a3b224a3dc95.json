@@ -1,0 +1,6 @@
+{
+  "key": "6f13247e7d91df71dfbac7645778dcf09ddc777aeb1907720ff4a3b224a3dc95",
+  "model_used": "nvidia/nemotron-3.5-super-vl:free",
+  "raw_text": "{\"hazards\": {\"fire_or_smoke\": false, \"reason\": \"No flames or smoke plume visible; only ambient lighting and reflections.\"}, \"lighting\": \"night\", \"notable\": \"A person in a hoodie and cap is using an ATM at night.\", \"objects\": [{\"activity\": \"standing\", \"adjacent_to_vehicle\": false, \"color\": \"gray\", \"confidence\": 0.9, \"description\": \"hoodie, cap, backpack\", \"label\": \"person\", \"make_model\": null, \"zone\": \"sidewalk\"}], \"scene\": \"A person stands at an ATM on a gas station sidewalk at night.\"}",
+  "created_at": "2026-12-11T00:00:59.173579+00:00"
+}

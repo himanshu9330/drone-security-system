@@ -1,0 +1,6 @@
+{
+  "key": "30efced9040e98f56eaa8dd0f1928606f94199fddcdb9c2c6dc51ff88324380d",
+  "model_used": "nvidia/nemotron-3.5-super-vl:free",
+  "raw_text": "{\"hazards\": {\"fire_or_smoke\": false, \"reason\": \"No flames or smoke plume visible.\"}, \"lighting\": \"day\", \"notable\": \"Two people are present near a parked scooter; one is sitting on the scooter and the other is leaning against a wall.\", \"objects\": [{\"activity\": \"standing\", \"adjacent_to_vehicle\": true, \"color\": \"red and black\", \"confidence\": 0.9, \"description\": \"red and black top with dark pants\", \"label\": \"person\", \"make_model\": null, \"zone\": \"parked_car_area\"}, {\"activity\": \"standing\", \"adjacent_to_vehicle\": true, \"color\": \"gray\", \"confidence\": 0.9, \"description\": \"gray patterned shirt and dark pants\", \"label\": \"person\", \"make_model\": null, \"zone\": \"parked_car_area\"}, {\"activity\": \"parked\", \"adjacent_to_vehicle\": false, \"color\": \"black\", \"confidence\": 0.9, \"description\": \"black scooter parked on tiles\", \"label\": \"motorcycle\", \"make_model\": null, \"zone\": \"parked_car_area\"}], \"scene\": \"Two people are near a parked scooter in a tiled area.\"}",
+  "created_at": "2026-12-10T23:52:59.530112+00:00"
+}

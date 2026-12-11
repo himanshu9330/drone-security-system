@@ -1,0 +1,6 @@
+{
+  "key": "a13c5851f73cccf2fc90d675fed01759c256bf1af240550441435cfd115e9486",
+  "model_used": "nvidia/nemotron-3.5-super-vl:free",
+  "raw_text": "{\"hazards\": {\"fire_or_smoke\": false, \"reason\": \"No flames or smoke plume are visible.\"}, \"lighting\": \"night\", \"notable\": \"A person on a scooter is visible in the background near the road.\", \"objects\": [{\"activity\": \"standing\", \"adjacent_to_vehicle\": false, \"color\": \"dark\", \"confidence\": 0.5, \"description\": \"person on scooter\", \"label\": \"person\", \"make_model\": null, \"zone\": \"road\"}], \"scene\": \"A nighttime view of a paved area with a person on a scooter in the background.\"}",
+  "created_at": "2026-12-10T23:51:42.368613+00:00"
+}

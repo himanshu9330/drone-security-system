@@ -11,8 +11,52 @@ from pathlib import Path
 import random
 from typing import Optional
 
-from droneguard.schema import Telemetry
+from droneguard.schema import DroneStatus, Observation, Telemetry
 from droneguard.timeutil import format_ts, parse_ts, seconds_between
+
+
+def generate_telemetry(
+    timestamps: list[str],
+    seed: int = 7,
+    altitude_m: float = 30.0,
+    battery_start: float = 95.0,
+    battery_drain_per_min: float = 1.0,
+    location: str = "monitoring_position",
+    status: DroneStatus = "monitoring",
+) -> list[Telemetry]:
+    """Generate deterministic SIMULATED telemetry for a hovering drone at given timestamps."""
+    if not timestamps:
+        return []
+
+    rng = random.Random(seed)
+    lat = round(20.2961 + rng.uniform(-0.0005, 0.0005), 6)
+    lon = round(85.8245 + rng.uniform(-0.0005, 0.0005), 6)
+    heading = round(rng.uniform(0.0, 359.9), 1)
+    t0 = timestamps[0]
+
+    stream: list[Telemetry] = []
+    for ts in timestamps:
+        elapsed_min = max(0.0, seconds_between(t0, ts) / 60.0)
+        bat = max(0.0, min(100.0, round(battery_start - battery_drain_per_min * elapsed_min, 2)))
+        stream.append(
+            Telemetry(
+                timestamp=format_ts(ts),
+                lat=lat,
+                lon=lon,
+                altitude_m=altitude_m,
+                battery_pct=bat,
+                location=location,
+                status=status,
+                heading_deg=heading,
+            )
+        )
+    return stream
+
+
+def attach_telemetry(obs: Observation, stream: list[Telemetry]) -> Observation:
+    """Attach the nearest simulated Telemetry entry to an Observation."""
+    tel = nearest_telemetry(stream, obs.timestamp)
+    return obs.model_copy(update={"telemetry": tel})
 
 
 def generate_telemetry_stream(

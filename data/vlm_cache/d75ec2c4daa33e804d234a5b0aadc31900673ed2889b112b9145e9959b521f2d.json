@@ -1,0 +1,6 @@
+{
+  "key": "d75ec2c4daa33e804d234a5b0aadc31900673ed2889b112b9145e9959b521f2d",
+  "model_used": "qwen/qwen3.8-27b",
+  "raw_text": "{\n  \"scene\": \"A nighttime view of a cluttered outdoor area with a wooden table in the foreground and a large metal panel leaning against a wall.\",\n  \"lighting\": \"night\",\n  \"objects\": [],\n  \"hazards\": {\n    \"fire_or_smoke\": false,\n    \"reason\": \"No flames or smoke plumes are visible in the frame.\"\n  }\n  ,\n  \"notable\": \"A red light is visible in the upper left, and a wooden table is in the foreground.\"\n}",
+  "created_at": "2026-12-11T09:52:16.643079+00:00"
+}

@@ -1,0 +1,6 @@
+{
+  "key": "25bc9b03f76cff58b33e3cbea9bf692fd75d901a5044ec35b8799aacdfe0a363",
+  "model_used": "qwen/qwen3.8-27b",
+  "raw_text": "{\n  \"scene\": \"A fire truck ladder extends into a dense cloud of white smoke.\",\n  \"lighting\": \"day\",\n  \"objects\": [],\n  \"hazards\": {\n    \"fire_or_smoke\": true,\n    \"reason\": \"A large, dense plume of white smoke is visible, obscuring most of the background.\"\n  }\n  ,\n  \"notable\": \"A fire truck ladder is visible on the left, extending into the smoke.\"\n}",
+  "created_at": "2026-12-11T09:57:20.767933+00:00"
+}

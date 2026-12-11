@@ -1,0 +1,6 @@
+{
+  "key": "7a68bf997c86b2a5ce30e0259c619afe588c2ec67666792b1eaede6927a20cd2",
+  "model_used": "nvidia/nemotron-3.5-super-vl:free",
+  "raw_text": "{\"hazards\": {\"fire_or_smoke\": false, \"reason\": \"No flames or smoke plume visible.\"}, \"lighting\": \"night\", \"notable\": \"A person in red is climbing over a metal gate at night.\", \"objects\": [{\"activity\": \"climbing\", \"adjacent_to_vehicle\": false, \"color\": \"red\", \"confidence\": 0.7, \"description\": \"person in red shirt climbing gate\", \"label\": \"person\", \"make_model\": null, \"zone\": \"road\"}], \"scene\": \"A person in red climbs over a metal gate at night.\"}",
+  "created_at": "2026-12-10T23:51:58.362055+00:00"
+}

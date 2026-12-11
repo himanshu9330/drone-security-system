@@ -1,0 +1,6 @@
+{
+  "key": "beae995cce1703f4d7c4efb4e0f95c0b1580543d866133cea695be0dda2f58b9",
+  "model_used": "nvidia/nemotron-3.5-super-vl:free",
+  "raw_text": "{\"hazards\": {\"fire_or_smoke\": false, \"reason\": \"No flames or smoke plume visible.\"}, \"lighting\": \"night\", \"notable\": \"A person is visible behind the gate near the top of the frame.\", \"objects\": [{\"activity\": \"standing\", \"adjacent_to_vehicle\": false, \"color\": \"light\", \"confidence\": 0.5, \"description\": \"person behind gate\", \"label\": \"person\", \"make_model\": null, \"zone\": \"road\"}], \"scene\": \"A person stands behind a gate at night in a paved area.\"}",
+  "created_at": "2026-12-10T23:51:48.681251+00:00"
+}

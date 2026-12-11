@@ -1,0 +1,6 @@
+{
+  "key": "9b8caaa434e80bb45bc64eddd9a55c12d0ca891ba349a91c307e3fa3162cabd9",
+  "model_used": "nvidia/nemotron-3.5-super-vl:free",
+  "raw_text": "{\"hazards\": {\"fire_or_smoke\": false, \"reason\": \"No flames or smoke plume visible.\"}, \"lighting\": \"night\", \"notable\": \"Two people are attending to a person lying on a scooter in the parked car area.\", \"objects\": [{\"activity\": \"standing\", \"adjacent_to_vehicle\": true, \"color\": \"red and black\", \"confidence\": 0.85, \"description\": \"red and black shirt with dark pants\", \"label\": \"person\", \"make_model\": null, \"zone\": \"parked_car_area\"}, {\"activity\": \"standing\", \"adjacent_to_vehicle\": true, \"color\": \"gray patterned\", \"confidence\": 0.85, \"description\": \"gray patterned shirt and dark pants\", \"label\": \"person\", \"make_model\": null, \"zone\": \"parked_car_area\"}, {\"activity\": \"parked\", \"adjacent_to_vehicle\": false, \"color\": \"black\", \"confidence\": 0.8, \"description\": \"black scooter parked on tiles\", \"label\": \"motorcycle\", \"make_model\": null, \"zone\": \"parked_car_area\"}], \"scene\": \"Two people stand beside a scooter with a person lying on it in a tiled outdoor area at night.\"}",
+  "created_at": "2026-12-10T23:53:08.535328+00:00"
+}

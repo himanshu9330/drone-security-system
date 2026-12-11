@@ -176,3 +176,15 @@ def test_reset_session() -> None:
         assert stats["total_alerts"] == 0
     finally:
         conn.close()
+
+
+def test_list_sessions() -> None:
+    conn = connect(":memory:")
+    try:
+        _seed_sample_db(conn)
+        rows = queries.list_sessions(conn)
+        assert len(rows) == 1
+        assert rows[0]["session_id"] == "s1"
+        assert rows[0]["source_type"] == "text"
+    finally:
+        conn.close()

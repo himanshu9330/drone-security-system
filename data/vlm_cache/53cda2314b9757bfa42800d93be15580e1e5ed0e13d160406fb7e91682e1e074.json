@@ -1,0 +1,6 @@
+{
+  "key": "53cda2314b9757bfa42800d93be15580e1e5ed0e13d160406fb7e91682e1e074",
+  "model_used": "nvidia/nemotron-3.5-super-vl:free",
+  "raw_text": "{\"hazards\": {\"fire_or_smoke\": false, \"reason\": \"No flames or smoke plume visible; red glow is likely a light reflection.\"}, \"lighting\": \"night\", \"notable\": \"Person using ATM with a long tool inserted into the card slot.\", \"objects\": [{\"activity\": \"standing\", \"adjacent_to_vehicle\": false, \"color\": \"gray\", \"confidence\": 0.9, \"description\": \"hoodie, cap, backpack\", \"label\": \"person\", \"make_model\": null, \"zone\": \"sidewalk\"}], \"scene\": \"A person in a hoodie and cap stands at an ATM at night, inserting a long tool into the card slot.\"}",
+  "created_at": "2026-12-11T00:01:17.164176+00:00"
+}

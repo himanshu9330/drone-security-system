@@ -1,0 +1,6 @@
+{
+  "key": "fb05e5e34059cb10ca9d8af722f348d197e711852af0062c6f4513e508576497",
+  "model_used": "nvidia/nemotron-3.5-super-vl:free",
+  "raw_text": "{\"hazards\": {\"fire_or_smoke\": false, \"reason\": \"No flames or smoke plume visible.\"}, \"lighting\": \"night\", \"notable\": \"A person runs across a tiled patio at night.\", \"objects\": [{\"activity\": \"running\", \"adjacent_to_vehicle\": false, \"color\": \"light\", \"confidence\": 0.7, \"description\": \"light shirt and dark pants\", \"label\": \"person\", \"make_model\": null, \"zone\": \"sidewalk\"}], \"scene\": \"A person runs across a tiled patio at night.\"}",
+  "created_at": "2026-12-10T23:52:23.951894+00:00"
+}

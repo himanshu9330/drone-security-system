@@ -48,7 +48,7 @@ def _build_presence_logs(conn, session_id: str) -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Print DroneGuard session results.")
     parser.add_argument("--db", default="data/demo.db", help="Path to SQLite DB")
-    parser.add_argument("--session", required=True, help="Session ID to display")
+    parser.add_argument("--session", "--session-id", dest="session", required=True, help="Session ID to display")
     parser.add_argument("--all", action="store_true", help="Show all log lines (default max 40)")
     args = parser.parse_args(argv)
 
@@ -71,10 +71,9 @@ def main(argv: list[str] | None = None) -> int:
             for al in alerts_list:
                 fids = json.loads(al.get("frame_ids_json") or "[]")
                 rec = al.get("recommendation") or ""
-                print(
-                    f"[{al['severity'].upper()}] {al['message']} | "
-                    f"Recommendation: {rec} | Evidence: {fids}"
-                )
+                print(f"[{al['severity'].upper()}] {al['message']} | Evidence: {fids}")
+                if rec:
+                    print(f"  Recommendation: {rec}")
         else:
             print("No alerts raised.")
 

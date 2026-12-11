@@ -156,3 +156,40 @@ def test_scenario_like_sequence_presences_and_entities() -> None:
     assert truck_first_gate.start_ts == "2026-12-10T12:00:00"
     assert truck_first_gate.end_ts == "2026-12-10T12:00:30"
     assert truck_first_gate.dwell_s == 30.0
+
+
+def test_entity_merge_on_and_off() -> None:
+    from droneguard.config import load_rules
+
+    p_grey = ObservedObject(label="person", color="grey", description="grey hoodie", zone="main_gate")
+    p_black = ObservedObject(label="person", color="black", description="black hoodie", zone="main_gate")
+
+    # Merge ON (rules_video.yaml): t=0 and t=1s -> 1 entity
+    rules_vid = load_rules("config/rules.yaml", "config/rules_video.yaml")
+    eng_on = EventEngine(rules_vid, session_id="merge_on")
+    eng_on.process(_obs("F001", "2026-12-10T12:00:00", [p_grey]))
+    eng_on.process(_obs("F002", "2026-12-10T12:00:01", [p_black]))
+    eng_on.finalize()
+    assert len(eng_on.entities) == 1
+    assert len(eng_on.events) == 1
+
+    # Merge ON: two persons in same frame -> 2 entities
+    eng_two = EventEngine(rules_vid, session_id="merge_two")
+    eng_two.process(_obs("F001", "2026-12-10T12:00:00", [p_grey, p_black]))
+    eng_two.finalize()
+    assert len(eng_two.entities) == 2
+
+    # Merge ON: gap 30s > 10s -> 2 entities
+    eng_gap = EventEngine(rules_vid, session_id="merge_gap")
+    eng_gap.process(_obs("F001", "2026-12-10T12:00:00", [p_grey]))
+    eng_gap.process(_obs("F002", "2026-12-10T12:00:30", [p_black]))
+    eng_gap.finalize()
+    assert len(eng_gap.entities) == 2
+
+    # Merge OFF (default rules.yaml): same inputs as first test -> 2 entities
+    rules_def = load_rules_config()
+    eng_off = EventEngine(rules_def, session_id="merge_off")
+    eng_off.process(_obs("F001", "2026-12-10T12:00:00", [p_grey]))
+    eng_off.process(_obs("F002", "2026-12-10T12:00:01", [p_black]))
+    eng_off.finalize()
+    assert len(eng_off.entities) == 2

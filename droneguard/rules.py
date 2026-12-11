@@ -9,7 +9,7 @@ from droneguard.config import RulesConfig, ZonesConfig
 from droneguard.context import IncidentContext, SuppressedAlertRecord, is_probable_responder
 from droneguard.events import EngineUpdate, entity_key_for_object
 from droneguard.schema import Alert, Observation, ObservedObject, Severity
-from droneguard.timeutil import fmt_hhmm, is_night
+from droneguard.timeutil import fmt_hhmm, is_night, seconds_between
 from droneguard.zones import is_restricted
 
 
@@ -27,11 +27,14 @@ class RuleState:
     battery_low_armed: bool = True
     altitude_armed: bool = True
     hazard_window: list[tuple[str, str, float]] = field(default_factory=list)
+    hazard_streak_frames: list[str] = field(default_factory=list)
     hazard_armed: bool = True
     clear_streak: int = 0
+    near_vehicle_episodes: dict[str, dict[str, Any]] = field(default_factory=dict)
     incident: IncidentContext = field(default_factory=IncidentContext)
     responder_alerted: set[str] = field(default_factory=set)
     summary_emitted: bool = False
+    last_alert_ts: dict[tuple[str, Optional[str]], str] = field(default_factory=dict)
 
 
 def zone_display_name(zone_name: str, zones_cfg: ZonesConfig) -> str:
@@ -40,6 +43,32 @@ def zone_display_name(zone_name: str, zones_cfg: ZonesConfig) -> str:
         if zone.name == zone_name:
             return zone.display_name
     return zone_name.replace("_", " ")
+
+
+class _SafeDict(dict):
+    """Dict returning '' for missing format placeholders."""
+
+    def __missing__(self, key: str) -> str:
+        return ""
+
+
+def _render_recommendation(
+    alert: Alert,
+    rules_cfg: RulesConfig,
+    zones_cfg: ZonesConfig,
+) -> str:
+    tmpl = rules_cfg.recommendations.get(alert.rule_id, "")
+    if not tmpl:
+        return alert.recommendation
+    first_frame = alert.frame_ids[0] if alert.frame_ids else ""
+    last_frame = alert.frame_ids[-1] if alert.frame_ids else first_frame
+    ctx = _SafeDict(
+        zone=zone_display_name(alert.zone, zones_cfg),
+        time=fmt_hhmm(alert.ts),
+        first_frame=first_frame,
+        last_frame=last_frame,
+    )
+    return tmpl.format_map(ctx)
 
 
 def _next_alert(
@@ -86,31 +115,25 @@ def eval_fire_smoke_hazard(
     zones_cfg: ZonesConfig,
     state: RuleState,
 ) -> list[Alert]:
-    """Fire/smoke hazard rule: 2 of last 3 frames OR single high-confidence frame; re-arm after 5 clear frames."""
-    h_cfg = rules_cfg.fire_smoke_hazard
-    hazards = [o for o in obs.objects if o.label in {"fire", "smoke"}]
-    max_conf = max((h.confidence for h in hazards), default=0.0)
-    hz_zone = hazards[0].zone if hazards else "unknown"
+    """Fire/smoke hazard rule: confirm_frames consecutive observations; re-arm after rearm_clear_frames."""
+    fs_cfg = rules_cfg.fire_smoke
+    is_fog = "hazard_downgraded_fog" in obs.warnings
+    flag = bool(obs.hazard_fire_smoke) and not is_fog
 
-    state.hazard_window.append((obs.frame_id, hz_zone, max_conf))
-    if len(state.hazard_window) > h_cfg.window_frames:
-        state.hazard_window = state.hazard_window[-h_cfg.window_frames :]
-
-    if hazards:
-        state.clear_streak = 0
-    else:
+    if not flag:
+        state.hazard_streak_frames.clear()
         state.clear_streak += 1
-        if state.clear_streak >= h_cfg.rearm_clear_frames:
+        if state.clear_streak >= fs_cfg.rearm_clear_frames:
             state.hazard_armed = True
             if state.incident.active:
                 state.incident.active = False
                 state.incident.ended_at = obs.timestamp
         return []
 
-    high_conf = max_conf >= h_cfg.high_confidence_threshold
-    window_hits = [(fid, z) for fid, z, conf in state.hazard_window if conf > 0.0]
+    state.clear_streak = 0
+    state.hazard_streak_frames.append(obs.frame_id)
 
-    if state.hazard_armed and (high_conf or len(window_hits) >= h_cfg.min_hazard_frames):
+    if state.hazard_armed and len(state.hazard_streak_frames) >= fs_cfg.confirm_frames:
         state.hazard_armed = False
         state.incident.active = True
         state.incident.type = "fire_smoke"
@@ -119,6 +142,7 @@ def eval_fire_smoke_hazard(
 
         severity = rules_cfg.severities.get("fire_smoke_hazard", "critical")
         hhmm = fmt_hhmm(obs.timestamp)
+        zone = obs.telemetry.location if obs.telemetry else "unknown"
         return [
             _next_alert(
                 state,
@@ -126,16 +150,143 @@ def eval_fire_smoke_hazard(
                 severity=severity,
                 message=f"Fire or smoke detected, {hhmm}.",
                 ts=obs.timestamp,
-                zone=hz_zone,
+                zone=zone,
                 entity_id=None,
-                frame_ids=[fid for fid, _ in window_hits],
-                recommendation=(
-                    "Notify emergency services; keep the drone at a safe distance and altitude."
-                ),
-                details={"max_confidence": max_conf},
+                frame_ids=list(state.hazard_streak_frames),
             )
         ]
+
+    if state.hazard_armed and "unconfirmed_hazard" not in obs.warnings:
+        obs.warnings.append("unconfirmed_hazard")
     return []
+
+
+def _tampering_signals(obj: ObservedObject) -> tuple[bool, bool]:
+    """Return (is_tampering, mentions_door) from structured object interaction/posture."""
+    inter = (obj.interacting_with or "").strip().lower()
+    contact = (obj.body_part_contact or "").strip().lower()
+    combined = f"{inter} {contact}".strip()
+    mentions_door = any(k in combined for k in ("door", "handle", "window", "trunk"))
+    mentions_vehicle = mentions_door or any(k in combined for k in ("car", "vehicle", "truck"))
+    crouching = (obj.posture or "").strip().lower() in {"crouching", "kneeling"} or (
+        (obj.activity or "").strip().lower() == "crouching"
+    )
+    is_tampering = bool(obj.adjacent_to_vehicle and (mentions_vehicle or crouching))
+    return is_tampering, mentions_door
+
+
+def eval_person_near_vehicle(
+    obs: Observation,
+    updates: list[EngineUpdate],
+    rules_cfg: RulesConfig,
+    zones_cfg: ZonesConfig,
+    state: RuleState,
+) -> list[Alert]:
+    """Person adjacent to a vehicle for >= dwell_seconds fires once per episode (critical if tampering)."""
+    pv_cfg = rules_cfg.person_near_vehicle
+    gap = rules_cfg.presence_gap_seconds
+
+    # Reset stale episodes that exceeded presence_gap_seconds
+    stale = [
+        eid
+        for eid, ep in state.near_vehicle_episodes.items()
+        if seconds_between(ep["last_ts"], obs.timestamp) > gap
+    ]
+    for eid in stale:
+        del state.near_vehicle_episodes[eid]
+
+    # Map (label, zone) -> entity_id from EventEngine updates so entity_merge stays aligned
+    upd_entity_by_lz: dict[tuple[str, str], str] = {
+        (u.label, u.zone): u.entity_id
+        for u in updates
+        if u.update_type in {"presence_started", "presence_updated"}
+    }
+
+    alerts: list[Alert] = []
+    night = is_night(obs.timestamp, rules_cfg.night_hours.start, rules_cfg.night_hours.end)
+    severity: Severity = "high" if night else "medium"
+    hhmm = fmt_hhmm(obs.timestamp)
+    allowed = {lbl.lower() for lbl in pv_cfg.labels}
+
+    for obj in obs.objects:
+        if obj.label.lower() not in allowed or not obj.adjacent_to_vehicle:
+            continue
+        eid = upd_entity_by_lz.get((obj.label, obj.zone)) or entity_key_for_object(obj)
+        is_tamper, has_door = _tampering_signals(obj)
+        subject = obj.display_name()
+        ep = state.near_vehicle_episodes.get(eid)
+        if ep is None:
+            ep = {
+                "first_ts": obs.timestamp,
+                "last_ts": obs.timestamp,
+                "frame_ids": [obs.frame_id],
+                "fired": False,
+                "fired_tampering": False,
+                "zone": obj.zone,
+                "tampering": is_tamper,
+                "door": has_door,
+                "crouching": (obj.posture or obj.activity or "").lower() in {"crouching", "kneeling"},
+                "subject": subject,
+            }
+            state.near_vehicle_episodes[eid] = ep
+        else:
+            ep["last_ts"] = obs.timestamp
+            if obj.zone and obj.zone != "unknown":
+                ep["zone"] = obj.zone
+            if obs.frame_id not in ep["frame_ids"]:
+                ep["frame_ids"].append(obs.frame_id)
+            ep["tampering"] = ep["tampering"] or is_tamper
+            ep["door"] = ep["door"] or has_door
+            if (obj.posture or obj.activity or "").lower() in {"crouching", "kneeling"}:
+                ep["crouching"] = True
+            if len(subject) > len(ep["subject"]):
+                ep["subject"] = subject
+
+        dwell = seconds_between(ep["first_ts"], ep["last_ts"])
+        if ep["tampering"] and dwell >= pv_cfg.dwell_seconds and not ep["fired_tampering"]:
+            ep["fired_tampering"] = True
+            ep["fired"] = True
+            z_disp = zone_display_name(ep["zone"], zones_cfg)
+            if not z_disp or z_disp.lower() == "unknown":
+                z_disp = "parked vehicle area"
+            action_desc = "crouching at parked car door" if (ep["crouching"] and ep["door"]) else (
+                "interacting with parked car door" if ep["door"] else "crouching at parked vehicle"
+            )
+            t_start = ep["first_ts"][11:19]
+            t_end = obs.timestamp[11:19]
+            t_span = t_start if t_start == t_end else f"{t_start}-{t_end}"
+            tamper_sev: Severity = (
+                rules_cfg.severities.get("vehicle_tampering", "critical") if night else "high"
+            )
+            alerts.append(
+                _next_alert(
+                    state,
+                    rule_id="vehicle_tampering",
+                    severity=tamper_sev,
+                    message=f"Possible vehicle tampering: {ep['subject']} {action_desc} in {z_disp}, {t_span}.",
+                    ts=obs.timestamp,
+                    zone=ep["zone"],
+                    entity_id=eid,
+                    frame_ids=list(ep["frame_ids"]),
+                    details={"dwell_s": dwell, "door_contact": ep["door"], "crouching": ep["crouching"]},
+                )
+            )
+        elif dwell >= pv_cfg.dwell_seconds and not ep["fired"]:
+            ep["fired"] = True
+            alerts.append(
+                _next_alert(
+                    state,
+                    rule_id="person_near_vehicle",
+                    severity=severity,
+                    message=f"Person lingering at parked vehicle, {hhmm}.",
+                    ts=obs.timestamp,
+                    zone=ep["zone"],
+                    entity_id=eid,
+                    frame_ids=list(ep["frame_ids"]),
+                    details={"dwell_s": dwell},
+                )
+            )
+    return alerts
 
 
 def eval_night_person(
@@ -488,6 +639,7 @@ RULE_REGISTRY: list[tuple[str, RuleFn]] = [
     ("fire_smoke_hazard", eval_fire_smoke_hazard),
     ("night_person", eval_night_person),
     ("loitering", eval_loitering),
+    ("person_near_vehicle", eval_person_near_vehicle),
     ("restricted_zone", eval_restricted_zone),
     ("low_battery", eval_low_battery),
     ("altitude_violation", eval_altitude_violation),
@@ -527,4 +679,21 @@ class RuleEngine:
                     self.state,
                 )
             )
-        return raised
+
+        cooldown = self.rules_config.alert_cooldown_seconds
+        kept: list[Alert] = []
+        for al in raised:
+            if (
+                cooldown > 0
+                and al.rule_id not in {"low_battery", "altitude_violation"}
+            ):
+                key = (al.rule_id, al.entity_id)
+                prev_ts = self.state.last_alert_ts.get(key)
+                if prev_ts is not None and seconds_between(prev_ts, al.ts) < cooldown:
+                    continue
+                self.state.last_alert_ts[key] = al.ts
+            rec = _render_recommendation(al, self.rules_config, self.zones_config)
+            if rec != al.recommendation:
+                al = al.model_copy(update={"recommendation": rec})
+            kept.append(al)
+        return kept

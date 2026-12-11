@@ -35,6 +35,7 @@ def main(argv: list[str] | None = None) -> int:
 
     for zone in zones_cfg.zones:
         if not zone.polygon:
+            print(f"Skipping zone {zone.name!r} (no polygon defined)")
             continue
         pts = np.array([[int(x * w), int(y * h)] for x, y in zone.polygon], dtype=np.int32)
         color = (0, 0, 255) if zone.restricted else (0, 220, 120)

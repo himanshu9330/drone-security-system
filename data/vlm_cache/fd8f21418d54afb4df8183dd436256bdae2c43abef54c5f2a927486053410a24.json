@@ -1,0 +1,6 @@
+{
+  "key": "fd8f21418d54afb4df8183dd436256bdae2c43abef54c5f2a927486053410a24",
+  "model_used": "nvidia/nemotron-3.5-super-vl:free",
+  "raw_text": "{\"hazards\": {\"fire_or_smoke\": false, \"reason\": \"No flames or smoke plume visible.\"}, \"lighting\": \"night\", \"notable\": \"No people, vehicles, or animals are visible in the current frame.\", \"objects\": [], \"scene\": \"A nighttime view of a paved area with a gate, potted plants, and a hose on the ground.\"}",
+  "created_at": "2026-12-10T23:52:21.099914+00:00"
+}

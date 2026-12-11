@@ -23,10 +23,10 @@ def test_show_results_cli_and_qa_intents(tmp_path: Path, capsys) -> None:
             frame_id="F001",
             timestamp="2026-12-10T12:00:00",
             objects=[
-                ObservedObject(label="fire", zone="back_yard", confidence=0.9, source="vlm"),
                 ObservedObject(label="truck", color="red", zone="driveway"),
                 ObservedObject(label="person", color="black", zone="main_gate"),
             ],
+            hazard_fire_smoke=True,
             scene_description="House fire with red fire truck in driveway.",
         ),
         Observation(
@@ -39,6 +39,7 @@ def test_show_results_cli_and_qa_intents(tmp_path: Path, capsys) -> None:
                 ObservedObject(label="truck", color="red", zone="driveway"),
                 ObservedObject(label="person", color="black", zone="main_gate"),
             ],
+            hazard_fire_smoke=True,
             scene_description="Red fire truck in driveway.",
         ),
     ]
@@ -64,4 +65,4 @@ def test_show_results_cli_and_qa_intents(tmp_path: Path, capsys) -> None:
     for section in ["=== LOGS ===", "=== ALERTS ===", "=== INDEXED FRAMES ===", "=== SUMMARY ===", "=== Q&A ==="]:
         assert section in out
     assert "Fire or smoke detected, 12:00." in out
-    assert "Notify emergency services" in out
+    assert "emergency services" in out

@@ -1,0 +1,6 @@
+{
+  "key": "d6a91403c0fc7cb3102140490819a9a7a80f6f6e5847c3eaf064772c91d38e46",
+  "model_used": "qwen/qwen3.8-27b",
+  "raw_text": "{\n  \"scene\": \"A dense cloud of white smoke fills the frame, obscuring the background and ground.\",\n  \"lighting\": \"day\",\n  \"objects\": [],\n  \"hazards\": {\n    \"fire_or_smoke\": true,\n    \"reason\": \"A large, rising plume of white smoke is visible throughout the frame.\"\n  }\n  ,\n  \"notable\": \"A fire truck ladder is visible on the right side, spraying water into the smoke.\"\n}",
+  "created_at": "2026-12-11T09:57:04.296292+00:00"
+}

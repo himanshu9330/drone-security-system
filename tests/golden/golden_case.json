@@ -1,0 +1,38 @@
+{
+  "case_id": "golden_night_street",
+  "video_path": "data/videos/footage1.mp4",
+  "video_start": "2026-12-10T02:00:00",
+  "expected_alert": {
+    "severity": "critical",
+    "rule": "vehicle_tampering",
+    "frames": ["F002", "F003", "F004"],
+    "must_mention": ["hoodie", "backpack", "door"],
+    "must_not_contain": ["unknown"]
+  },
+  "frames": {
+    "F002": {
+      "person_present": true,
+      "black_hoodie": true,
+      "backpack": true,
+      "car_present": true,
+      "posture": "crouching",
+      "contact_with_door": true
+    },
+    "F003": {
+      "person_present": true,
+      "black_hoodie": true,
+      "backpack": true,
+      "car_present": true,
+      "posture": "crouching",
+      "contact_with_door": true
+    },
+    "F004": {
+      "person_present": true,
+      "black_hoodie": true,
+      "backpack": true,
+      "car_present": true,
+      "posture": "crouching",
+      "contact_with_door": true
+    }
+  }
+}

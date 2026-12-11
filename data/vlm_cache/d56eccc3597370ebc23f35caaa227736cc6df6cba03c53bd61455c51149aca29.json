@@ -1,0 +1,6 @@
+{
+  "key": "d56eccc3597370ebc23f35caaa227736cc6df6cba03c53bd61455c51149aca29",
+  "model_used": "nvidia/nemotron-3.5-super-vl:free",
+  "raw_text": "{\"hazards\": {\"fire_or_smoke\": false, \"reason\": \"No flames or smoke plume visible; red glow is a light/reflection.\"}, \"lighting\": \"night\", \"notable\": \"A person wearing a hoodie and backpack walks past an ATM at night.\", \"objects\": [{\"activity\": \"walking\", \"adjacent_to_vehicle\": false, \"color\": \"gray\", \"confidence\": 0.9, \"description\": \"hoodie and backpack\", \"label\": \"person\", \"make_model\": null, \"zone\": \"sidewalk\"}], \"scene\": \"A person in a hoodie and backpack walks along the sidewalk next to an ATM at night.\"}",
+  "created_at": "2026-12-11T00:01:10.610200+00:00"
+}

@@ -1,4 +1,4 @@
-"""Reproducibly build data/demo.db with text_main and video_demo sessions."""
+"""Reproducibly build data/demo.db with text_main, text_emergency, and video_footage1."""
 
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ from droneguard.db import connect, init_schema
 from droneguard.pipeline import process_observations
 from droneguard.schema import Observation, ObservedObject, Telemetry
 from droneguard.text_parser import parse_scenario
+from scripts.process_video import build_arg_parser as build_video_arg_parser, run_video
 
 
 def _build_simulated_video_observations() -> list[Observation]:
@@ -57,7 +58,7 @@ def _build_simulated_video_observations() -> list[Observation]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Build data/demo.db reproducibly.")
     parser.add_argument("--db", default="data/demo.db", help="Output SQLite DB path")
-    parser.add_argument("--video", default=None, help="Optional MP4 video path for video_demo")
+    parser.add_argument("--video", default="data/videos/footage1.mp4", help="Video path for video_footage1")
     args = parser.parse_args(argv)
 
     db_path = Path(args.db)
@@ -73,32 +74,50 @@ def main(argv: list[str] | None = None) -> int:
     for obs in text_obs:
         obs.session_id = "text_main"
 
-    if args.video is not None and Path(args.video).exists():
-        from droneguard.video.perception import process_video
-
-        video_obs, _ = process_video(
-            video_path=args.video,
-            session_id="video_demo",
-            enable_vlm=False,
-            zones_cfg=zones_cfg,
-        )
-    else:
-        video_obs = _build_simulated_video_observations()
+    emerg_obs = parse_scenario(Path("data/scenario_emergency.json"), zones_cfg)
+    for obs in emerg_obs:
+        obs.session_id = "text_emergency"
 
     conn = connect(db_path)
     try:
         init_schema(conn)
         res_text = process_observations(conn, "text_main", text_obs, rules_cfg, zones_cfg)
-        res_vid = process_observations(conn, "video_demo", video_obs, rules_cfg, zones_cfg)
+        res_emerg = process_observations(conn, "text_emergency", emerg_obs, rules_cfg, zones_cfg)
     finally:
         conn.close()
 
+    video_path = Path(args.video)
+    if video_path.exists():
+        v_args = build_video_arg_parser().parse_args([
+            "--video", str(video_path),
+            "--db", str(db_path),
+            "--session-id", "video_footage1",
+            "--video-start", "2026-12-10T02:00:00",
+            "--replay",
+        ])
+        v_summary = run_video(v_args)
+        vid_frames = v_summary.frames_processed
+        vid_alerts = sum(v_summary.alerts_by_severity.values())
+    else:
+        video_obs = _build_simulated_video_observations()
+        for obs in video_obs:
+            obs.session_id = "video_footage1"
+        conn = connect(db_path)
+        try:
+            res_vid = process_observations(conn, "video_footage1", video_obs, rules_cfg, zones_cfg)
+            vid_frames = res_vid.stats["frame_count"]
+            vid_alerts = res_vid.stats["total_alerts"]
+        finally:
+            conn.close()
+
     frames_dir = Path("data/frames")
     frames_bytes = sum(p.stat().st_size for p in frames_dir.rglob("*") if p.is_file()) if frames_dir.exists() else 0
+    frames_mb = frames_bytes / (1024 * 1024)
     print(f"Built {db_path} ({db_path.stat().st_size} bytes)")
     print(f"  text_main  (from {text_source.name}): {res_text.stats['frame_count']} frames, {res_text.stats['total_alerts']} alerts")
-    print(f"  video_demo: {res_vid.stats['frame_count']} frames, {res_vid.stats['total_alerts']} alerts")
-    print(f"  data/frames size: {frames_bytes / (1024 * 1024):.2f} MB")
+    print(f"  text_emergency: {res_emerg.stats['frame_count']} frames, {res_emerg.stats['total_alerts']} alerts")
+    print(f"  video_footage1: {vid_frames} frames, {vid_alerts} alerts")
+    print(f"  data/frames size: {frames_mb:.2f} MB ({frames_bytes} bytes)")
     return 0
 
 

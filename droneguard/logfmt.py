@@ -9,19 +9,23 @@ from droneguard.config import ZonesConfig, load_zones_config
 from droneguard.rules import zone_display_name
 from droneguard.schema import Alert, Observation
 from droneguard.timeutil import fmt_hhmm
+from droneguard.video.mapper import activity_phrase, load_video_vocab
 
 
 def observation_log_lines(
     observation: Observation,
     zones_cfg: Optional[ZonesConfig] = None,
+    vocab: Optional[dict[str, Any]] = None,
 ) -> list[str]:
     """Format one human-readable log line per detected object in an observation."""
     cfg = zones_cfg if zones_cfg is not None else load_zones_config()
     hhmm = fmt_hhmm(observation.timestamp)
+    vid_vocab = vocab if (vocab is not None or observation.source_type != "video") else load_video_vocab()
     lines: list[str] = []
     for obj in observation.objects:
         z_disp = zone_display_name(obj.zone, cfg)
-        lines.append(f"{obj.display_name()} spotted at {z_disp}, {hhmm}.")
+        verb = activity_phrase(obj, vid_vocab) if observation.source_type == "video" else "spotted"
+        lines.append(f"{obj.display_name()} {verb} at {z_disp}, {hhmm}.")
     return lines
 
 

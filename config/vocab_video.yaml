@@ -1,0 +1,48 @@
+color_synonyms:
+  dark: black
+  charcoal: black
+  jet: black
+  black: black
+  grey: grey
+  gray: grey
+  silver: grey
+  ash: grey
+  navy: blue
+  dark blue: blue
+  blue: blue
+  white: white
+  cream: white
+  red: red
+  maroon: red
+  orange: orange
+  green: green
+  olive: green
+  yellow: yellow
+  brown: brown
+  tan: brown
+  beige: brown
+
+activity_verbs:
+  walking: walking
+  running: running
+  standing: standing
+  crouching: crouching
+  loitering: loitering
+  entering: entering
+  leaving: leaving
+  parked: parked
+  driving: driving
+  climbing: climbing
+  other: spotted
+  unknown: spotted
+
+fog_words:
+  - fog
+  - mist
+  - haze
+  - hazy
+  - foggy
+  - glare
+  - reflection
+  - headlight
+  - steam

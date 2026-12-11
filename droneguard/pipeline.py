@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import time
 from typing import Any
 from pydantic import BaseModel, Field
 
@@ -44,6 +45,261 @@ def _prepare_observations(observations: list[Observation]) -> tuple[list[Observa
     return sorted_obs, warnings
 
 
+_TAMPER_SUPPRESSED_RULES = ("night_person", "loitering", "person_near_vehicle")
+
+
+def _store_alerts_with_supersede(
+    conn: sqlite3.Connection,
+    session_id: str,
+    new_alerts: list[Alert],
+    all_alerts: list[Alert],
+) -> None:
+    """Persist new alerts; vehicle_tampering supersedes lower-severity person alerts for the same entity."""
+    tampered_entities = {
+        a.entity_id for a in all_alerts if a.rule_id == "vehicle_tampering" and a.entity_id
+    }
+    for alert in new_alerts:
+        if alert.rule_id in _TAMPER_SUPPRESSED_RULES and alert.entity_id in tampered_entities:
+            continue
+        if alert.rule_id == "vehicle_tampering" and alert.entity_id:
+            tampered_entities.add(alert.entity_id)
+            conn.execute(
+                """
+                DELETE FROM alerts
+                WHERE session_id = ? AND entity_id = ?
+                  AND rule_id IN ('night_person', 'loitering', 'person_near_vehicle')
+                """,
+                (session_id, alert.entity_id),
+            )
+            all_alerts[:] = [
+                a
+                for a in all_alerts
+                if not (a.entity_id == alert.entity_id and a.rule_id in _TAMPER_SUPPRESSED_RULES)
+            ]
+        all_alerts.append(alert)
+        conn.execute(
+            """
+            INSERT INTO alerts(
+                alert_id, session_id, rule_id, severity, message, ts,
+                zone, entity_id, frame_ids_json, recommendation, status
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open')
+            """,
+            (
+                alert.alert_id,
+                session_id,
+                alert.rule_id,
+                alert.severity,
+                alert.message,
+                alert.ts,
+                alert.zone,
+                alert.entity_id,
+                json.dumps(alert.frame_ids),
+                alert.recommendation,
+            ),
+        )
+
+
+class IncrementalSessionWriter:
+    """Write observations frame-by-frame to SQLite so UI can read partial results."""
+
+    def __init__(
+        self,
+        conn: sqlite3.Connection,
+        session_id: str,
+        rules_config: RulesConfig,
+        zones_config: ZonesConfig,
+    ) -> None:
+        self.conn = conn
+        self.session_id = session_id
+        self.rules_config = rules_config
+        self.zones_config = zones_config
+        self.event_engine = EventEngine(rules_config, session_id=session_id)
+        self.rule_engine = RuleEngine(rules_config, zones_config)
+        self.log_lines: list[str] = []
+        self.all_alerts: list[Alert] = []
+        self.all_warnings: list[str] = []
+        self.t_db_s = 0.0
+        self.t_fts_s = 0.0
+        self.t_track_s = 0.0
+        self.t_rules_s = 0.0
+        self.frames_written = 0
+
+    def start(self, source_type: str, created_at: str, notes: str | None = None) -> None:
+        reset_session(self.conn, self.session_id)
+        with transaction(self.conn):
+            self.conn.execute(
+                "INSERT INTO sessions(session_id, source_type, created_at, notes) VALUES (?, ?, ?, ?)",
+                (self.session_id, source_type, created_at, notes),
+            )
+
+    def write_observation(self, obs: Observation) -> None:
+        self.all_warnings.extend(obs.warnings)
+        self.log_lines.extend(observation_log_lines(obs, self.zones_config))
+
+        with transaction(self.conn):
+            t0 = time.perf_counter()
+            tel = obs.telemetry
+            self.conn.execute(
+                """
+                INSERT INTO frames(
+                    frame_id, session_id, ts, ts_epoch, source_type, image_path,
+                    description, lat, lon, altitude_m, battery_pct, location, status, lighting, warnings
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    obs.frame_id,
+                    self.session_id,
+                    obs.timestamp,
+                    parse_ts(obs.timestamp).timestamp(),
+                    obs.source_type,
+                    obs.image_path,
+                    obs.scene_description,
+                    tel.lat if tel else None,
+                    tel.lon if tel else None,
+                    tel.altitude_m if tel else None,
+                    tel.battery_pct if tel else None,
+                    tel.location if tel else None,
+                    tel.status if tel else None,
+                    obs.lighting,
+                    json.dumps(obs.warnings),
+                ),
+            )
+
+            labels_tokens: list[str] = []
+            for obj in obs.objects:
+                ent_id = entity_key_for_object(obj)
+                self.conn.execute(
+                    """
+                    INSERT INTO detections(
+                        session_id, frame_id, label, subtype, color, make_model,
+                        track_id, confidence, zone, activity, description, adjacent_to_vehicle,
+                        bbox_json, entity_id
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        self.session_id,
+                        obs.frame_id,
+                        obj.label,
+                        obj.subtype,
+                        obj.color,
+                        obj.make_model,
+                        obj.track_id,
+                        obj.confidence,
+                        obj.zone,
+                        obj.activity,
+                        obj.description,
+                        1 if obj.adjacent_to_vehicle else 0,
+                        json.dumps(obj.bbox) if obj.bbox is not None else None,
+                        ent_id,
+                    ),
+                )
+                labels_tokens.append(obj.label)
+                if obj.color:
+                    labels_tokens.append(obj.color)
+                if obj.make_model:
+                    labels_tokens.append(obj.make_model)
+            self.t_db_s += time.perf_counter() - t0
+
+            t_fts0 = time.perf_counter()
+            self.conn.execute(
+                "INSERT INTO frames_fts(frame_id, description, labels_text) VALUES (?, ?, ?)",
+                (obs.frame_id, obs.scene_description, " ".join(labels_tokens)),
+            )
+            self.t_fts_s += time.perf_counter() - t_fts0
+
+            prev_warn_len = len(obs.warnings)
+            t_tr0 = time.perf_counter()
+            updates = self.event_engine.process(obs)
+            self.t_track_s += time.perf_counter() - t_tr0
+
+            t_ru0 = time.perf_counter()
+            new_alerts = self.rule_engine.evaluate(obs, updates)
+            self.t_rules_s += time.perf_counter() - t_ru0
+
+            t_db2 = time.perf_counter()
+            if len(obs.warnings) > prev_warn_len:
+                self.all_warnings.extend(obs.warnings[prev_warn_len:])
+                self.conn.execute(
+                    "UPDATE frames SET warnings = ? WHERE session_id = ? AND frame_id = ?",
+                    (json.dumps(obs.warnings), self.session_id, obs.frame_id),
+                )
+            _store_alerts_with_supersede(self.conn, self.session_id, new_alerts, self.all_alerts)
+            self.t_db_s += time.perf_counter() - t_db2
+        self.frames_written += 1
+
+    def finalize(self) -> PipelineResult:
+        t_fin0 = time.perf_counter()
+        self.event_engine.finalize()
+        entities = self.event_engine.entities
+        events = self.event_engine.events
+        self.t_track_s += time.perf_counter() - t_fin0
+
+        t_db3 = time.perf_counter()
+        with transaction(self.conn):
+            for ent in entities:
+                self.conn.execute(
+                    """
+                    INSERT INTO entities(
+                        entity_id, session_id, signature, label, color, color_confidence, make_model,
+                        first_seen, last_seen, entry_count
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        ent.entity_id,
+                        self.session_id,
+                        ent.signature,
+                        ent.label,
+                        ent.color,
+                        ent.color_confidence,
+                        ent.make_model,
+                        ent.first_seen,
+                        ent.last_seen,
+                        ent.entry_count,
+                    ),
+                )
+            for ev in events:
+                self.conn.execute(
+                    """
+                    INSERT INTO events(
+                        event_id, session_id, event_type, entity_id, label, zone,
+                        start_ts, end_ts, dwell_s, is_entry, frame_ids_json, summary
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        ev.event_id,
+                        self.session_id,
+                        ev.event_type,
+                        ev.entity_id,
+                        ev.label,
+                        ev.zone,
+                        ev.start_ts,
+                        ev.end_ts,
+                        ev.dwell_s,
+                        1 if ev.is_entry else 0,
+                        json.dumps(ev.frame_ids),
+                        ev.summary,
+                    ),
+                )
+
+        stats = session_stats(self.conn, self.session_id)
+        self.t_db_s += time.perf_counter() - t_db3
+        print(
+            f"[TIMING] entity_tracking: {self.t_track_s:.4f}s (calls={self.frames_written + 1}); "
+            f"rules: {self.t_rules_s:.4f}s (calls={self.frames_written}); "
+            f"db_write: {self.t_db_s:.4f}s; index_build: {self.t_fts_s:.4f}s (calls={self.frames_written})"
+        )
+        return PipelineResult(
+            session_id=self.session_id,
+            log_lines=self.log_lines,
+            entities=entities,
+            events=events,
+            alerts=self.all_alerts,
+            suppressed_alerts=[s.model_dump() for s in self.rule_engine.state.incident.suppressed_alerts],
+            warnings=self.all_warnings,
+            stats=stats,
+        )
+
+
 def process_observations(
     conn: sqlite3.Connection,
     session_id: str,
@@ -70,19 +326,24 @@ def process_observations(
     log_lines: list[str] = []
     all_alerts: list[Alert] = []
     all_warnings: list[str] = list(prep_warnings)
+    t_db_s = 0.0
+    t_fts_s = 0.0
+    t_track_s = 0.0
+    t_rules_s = 0.0
 
     for obs in sorted_obs:
         all_warnings.extend(obs.warnings)
         log_lines.extend(observation_log_lines(obs, zones_config))
 
         with transaction(conn):
+            t0 = time.perf_counter()
             tel = obs.telemetry
             conn.execute(
                 """
                 INSERT INTO frames(
                     frame_id, session_id, ts, ts_epoch, source_type, image_path,
-                    description, lat, lon, altitude_m, battery_pct, location, status, warnings
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    description, lat, lon, altitude_m, battery_pct, location, status, lighting, warnings
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     obs.frame_id,
@@ -98,6 +359,7 @@ def process_observations(
                     tel.battery_pct if tel else None,
                     tel.location if tel else None,
                     tel.status if tel else None,
+                    obs.lighting,
                     json.dumps(obs.warnings),
                 ),
             )
@@ -109,8 +371,9 @@ def process_observations(
                     """
                     INSERT INTO detections(
                         session_id, frame_id, label, subtype, color, make_model,
-                        track_id, confidence, zone, activity, bbox_json, entity_id
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        track_id, confidence, zone, activity, description, adjacent_to_vehicle,
+                        bbox_json, entity_id
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         session_id,
@@ -123,6 +386,8 @@ def process_observations(
                         obj.confidence,
                         obj.zone,
                         obj.activity,
+                        obj.description,
+                        1 if obj.adjacent_to_vehicle else 0,
                         json.dumps(obj.bbox) if obj.bbox is not None else None,
                         ent_id,
                     ),
@@ -132,42 +397,41 @@ def process_observations(
                     labels_tokens.append(obj.color)
                 if obj.make_model:
                     labels_tokens.append(obj.make_model)
+            t_db_s += time.perf_counter() - t0
 
+            t_fts0 = time.perf_counter()
             conn.execute(
                 "INSERT INTO frames_fts(frame_id, description, labels_text) VALUES (?, ?, ?)",
                 (obs.frame_id, obs.scene_description, " ".join(labels_tokens)),
             )
+            t_fts_s += time.perf_counter() - t_fts0
 
+            prev_warn_len = len(obs.warnings)
+            t_tr0 = time.perf_counter()
             updates = event_engine.process(obs)
+            t_track_s += time.perf_counter() - t_tr0
+
+            t_ru0 = time.perf_counter()
             new_alerts = rule_engine.evaluate(obs, updates)
-            all_alerts.extend(new_alerts)
+            t_rules_s += time.perf_counter() - t_ru0
 
-            for alert in new_alerts:
+            t_db2 = time.perf_counter()
+            if len(obs.warnings) > prev_warn_len:
+                all_warnings.extend(obs.warnings[prev_warn_len:])
                 conn.execute(
-                    """
-                    INSERT INTO alerts(
-                        alert_id, session_id, rule_id, severity, message, ts,
-                        zone, entity_id, frame_ids_json, recommendation, status
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open')
-                    """,
-                    (
-                        alert.alert_id,
-                        session_id,
-                        alert.rule_id,
-                        alert.severity,
-                        alert.message,
-                        alert.ts,
-                        alert.zone,
-                        alert.entity_id,
-                        json.dumps(alert.frame_ids),
-                        alert.recommendation,
-                    ),
+                    "UPDATE frames SET warnings = ? WHERE session_id = ? AND frame_id = ?",
+                    (json.dumps(obs.warnings), session_id, obs.frame_id),
                 )
+            _store_alerts_with_supersede(conn, session_id, new_alerts, all_alerts)
+            t_db_s += time.perf_counter() - t_db2
 
+    t_fin0 = time.perf_counter()
     event_engine.finalize()
     entities = event_engine.entities
     events = event_engine.events
+    t_track_s += time.perf_counter() - t_fin0
 
+    t_db3 = time.perf_counter()
     with transaction(conn):
         for ent in entities:
             conn.execute(
@@ -215,6 +479,12 @@ def process_observations(
             )
 
     stats = session_stats(conn, session_id)
+    t_db_s += time.perf_counter() - t_db3
+    print(
+        f"[TIMING] entity_tracking: {t_track_s:.4f}s (calls={len(sorted_obs) + 1}); "
+        f"rules: {t_rules_s:.4f}s (calls={len(sorted_obs)}); "
+        f"db_write: {t_db_s:.4f}s; index_build: {t_fts_s:.4f}s (calls={len(sorted_obs)})"
+    )
     return PipelineResult(
         session_id=session_id,
         log_lines=log_lines,

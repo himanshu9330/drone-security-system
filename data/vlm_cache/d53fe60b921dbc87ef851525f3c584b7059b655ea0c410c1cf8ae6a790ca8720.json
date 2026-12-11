@@ -1,0 +1,6 @@
+{
+  "key": "d53fe60b921dbc87ef851525f3c584b7059b655ea0c410c1cf8ae6a790ca8720",
+  "model_used": "nvidia/nemotron-3.5-super-vl:free",
+  "raw_text": "{\"hazards\": {\"fire_or_smoke\": false, \"reason\": \"No fire or smoke visible; red glow is lamp glare/reflection.\"}, \"lighting\": \"night\", \"notable\": \"red lamp glare on road\", \"objects\": [{\"activity\": \"parked\", \"adjacent_to_vehicle\": false, \"color\": \"red\", \"confidence\": 0.7, \"description\": \"person on scooter\", \"label\": \"person\", \"make_model\": \"scooter\", \"zone\": \"road\"}, {\"activity\": \"parked\", \"adjacent_to_vehicle\": false, \"color\": \"black\", \"confidence\": 0.8, \"description\": \"scooter\", \"label\": \"motorcycle\", \"make_model\": \"scooter\", \"zone\": \"road\"}], \"scene\": \"nighttime driveway and street view\"}",
+  "created_at": "2026-12-10T23:51:20.222624+00:00"
+}

@@ -1,0 +1,6 @@
+{
+  "key": "59ff19953aa656ee56c490e312afa5cf7e9ec156cf6376099b6c9f0d09408e68",
+  "model_used": "qwen/qwen3.8-27b",
+  "raw_text": "{\n  \"scene\": \"A person stands on a grassy area to the left while a large white plume of smoke or steam dominates the right side of the frame.\",\n  \"lighting\": \"day\",\n  \"objects\": [\n    {\n      \"label\": \"person\",\n      \"color\": \"black\",\n      \"make_model\": null,\n      \"description\": \"black clothing standing on grass\",\n      \"attire\": \"black clothing\",\n      \"carried_items\": [],\n      \"posture\": \"standing\",\n      \"interacting_with\": null,\n      \"body_part_contact\": null,\n      \"activity\": \"standing\",\n      \"zone\": \"unknown\",\n      \"adjacent_to_vehicle\": false\n    ,\n    \"confidence\": 0.9\n    }\n  ],\n  \"hazards\": {\n    \"fire_or_smoke\": true,\n    \"reason\": \"A large, dense white plume is rising and expanding across the right side of the frame, consistent with smoke or steam.\"\n  }\n  ,\n  \"notable\": \"The plume is very large and obscures the background on the right. The person is isolated on the left.\"\n}",
+  "created_at": "2026-12-11T09:57:09.637156+00:00"
+}

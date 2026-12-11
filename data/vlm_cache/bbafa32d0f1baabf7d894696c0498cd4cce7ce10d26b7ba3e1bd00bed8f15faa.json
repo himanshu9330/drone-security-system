@@ -1,0 +1,6 @@
+{
+  "key": "bbafa32d0f1baabf7d894696c0498cd4cce7ce10d26b7ba3e1bd00bed8f15faa",
+  "model_used": "qwen/qwen3.8-27b",
+  "raw_text": "{\n  \"scene\": \"The camera view is completely obscured by a thick, white fog or mist.\",\n  \"lighting\": \"unknown\",\n  \"objects\": [],\n  \"hazards\": {\n    \"fire_or_smoke\": false,\n    \"reason\": \"The white substance is identified as fog or mist, not a rising smoke plume or flames.\"\n  }\n  ,\n  \"notable\": \"The camera lens or view is heavily obscured by fog, mist, or condensation, making the scene indistinguishable.\"\n}",
+  "created_at": "2026-12-11T09:57:07.316494+00:00"
+}

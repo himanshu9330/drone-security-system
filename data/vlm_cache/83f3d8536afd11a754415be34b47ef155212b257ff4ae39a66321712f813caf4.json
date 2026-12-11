@@ -1,0 +1,6 @@
+{
+  "key": "83f3d8536afd11a754415be34b47ef155212b257ff4ae39a66321712f813caf4",
+  "model_used": "qwen/qwen3.8-27b",
+  "raw_text": "{\n  \"scene\": \"A quiet, empty street at night with a parked car in the foreground.\",\n  \"lighting\": \"night\",\n  \"objects\": [\n    {\n      \"label\": \"car\",\n      \"color\": \"silver\",\n      \"make_model\": null,\n      \"description\": \"sedan parked on street\",\n      \"attire\": null,\n      \"carried_items\": [],\n      \"posture\": \"unknown\",\n      \"interacting_with\": null,\n      \"body_part_contact\": null,\n      \"activity\": \"parked\",\n      \"zone\": \"parked_car_area\",\n      \"adjacent_to_vehicle\": false\n   \n  \t,\n    \"confidence\": 0.95\n  },\n  {\n    \"label\": \"car\",\n    \"color\": \"dark\",\n    \"make_model\": null,\n    \"description\": \"vehicle parked in distance\",\n    \"attire\": null,\n    \"carried_items\": [],\n    \"posture\": \"unknown\",\n    \"interacting_with\": null,\n    \"body_part_contact\": null,\n    \"activity\": \"parked\",\n    \"zone\": \"road\",\n    \"adjacent_to_vehicle\": false\n  \t,\n    \"confidence\": 0.8\n  }\n],\n  \"hazards\": {\n    \"fire_or_smoke\": false,\n    \"reason\": \"No flames or smoke visible.\"\n  }\n  ,\n  \"notable\": \"The street is empty of people and animals.\"\n}",
+  "created_at": "2026-12-11T09:48:59.247784+00:00"
+}

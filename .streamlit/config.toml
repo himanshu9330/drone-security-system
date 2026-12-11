@@ -1,0 +1,25 @@
+[theme]
+base = "dark"
+backgroundColor = "#000000"
+secondaryBackgroundColor = "#0B0B0F"
+textColor = "#F2F4F8"
+primaryColor = "#3B82F6"
+font = "sans serif"
+baseRadius = "0.6rem"
+borderColor = "#23252B"
+showWidgetBorder = true
+showSidebarBorder = true
+chartCategoricalColors = ["#3B82F6", "#8B93A7", "#FF8A3D", "#F5C542", "#22C55E", "#A78BFA", "#FF4D5E"]
+chartSequentialColors = ["#0B0B0F", "#111827", "#172554", "#1E3A8A", "#1D4ED8", "#2563EB", "#3B82F6", "#60A5FA", "#93C5FD", "#DBEAFE"]
+
+[theme.sidebar]
+backgroundColor = "#050507"
+secondaryBackgroundColor = "#0B0B0F"
+textColor = "#F2F4F8"
+borderColor = "#23252B"
+
+[client]
+toolbarMode = "viewer"
+
+[browser]
+gatherUsageStats = false

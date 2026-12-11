@@ -21,10 +21,11 @@ class ZoneDefinition(BaseModel):
 
     name: str
     display_name: str
+    description: str = ""
     aliases: list[str] = Field(default_factory=list)
     restricted: bool = False
     ignore: bool = False
-    polygon: list[tuple[float, float]] = Field(default_factory=list)
+    polygon: Optional[list[tuple[float, float]]] = None
 
 
 class ZonesConfig(BaseModel):
@@ -56,6 +57,20 @@ class LoiteringConfig(BaseModel):
 
     dwell_seconds: float = Field(ge=0.0)
     labels: list[str] = Field(default_factory=lambda: ["person"])
+
+
+class PersonNearVehicleConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    dwell_seconds: float = Field(default=3.0, ge=0.0)
+    labels: list[str] = Field(default_factory=lambda: ["person"])
+
+
+class FireSmokeConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    confirm_frames: int = Field(default=2, ge=1)
+    rearm_clear_frames: int = Field(default=3, ge=1)
 
 
 class RestrictedZoneConfig(BaseModel):
@@ -110,6 +125,13 @@ class RepeatedEntryConfig(BaseModel):
     labels: list[str] = Field(default_factory=lambda: ["car", "truck", "bus", "motorcycle"])
 
 
+class EntityMergeConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    labels: list[str] = Field(default_factory=list)
+    gap_seconds: float = Field(default=0.0, ge=0.0)
+
+
 class RulesConfig(BaseModel):
     """Typed rules configuration loaded from config/rules.yaml."""
 
@@ -117,8 +139,12 @@ class RulesConfig(BaseModel):
 
     night_hours: NightHoursConfig
     presence_gap_seconds: float = Field(ge=0.0)
+    entity_merge: EntityMergeConfig = Field(default_factory=EntityMergeConfig)
+    alert_cooldown_seconds: float = Field(default=0.0, ge=0.0)
     entry_zones: list[str] = Field(default_factory=list)
     loitering: LoiteringConfig
+    person_near_vehicle: PersonNearVehicleConfig = Field(default_factory=PersonNearVehicleConfig)
+    fire_smoke: FireSmokeConfig = Field(default_factory=FireSmokeConfig)
     restricted_zone: RestrictedZoneConfig = Field(default_factory=RestrictedZoneConfig)
     fire_smoke_hazard: FireSmokeHazardConfig = Field(default_factory=FireSmokeHazardConfig)
     hazard_heuristic: HazardHeuristicConfig = Field(default_factory=HazardHeuristicConfig)
@@ -128,6 +154,7 @@ class RulesConfig(BaseModel):
     altitude: AltitudeConfig
     repeated_entry: RepeatedEntryConfig
     severities: dict[str, Severity] = Field(default_factory=dict)
+    recommendations: dict[str, str] = Field(default_factory=dict)
 
 
 def get_project_root() -> Path:
@@ -162,14 +189,43 @@ def load_zones_config(path: Optional[Path | str] = None) -> ZonesConfig:
         raise ConfigError(_format_validation_error(exc, cfg_path)) from exc
 
 
-def load_rules_config(path: Optional[Path | str] = None) -> RulesConfig:
-    """Load and validate rules configuration from YAML."""
-    cfg_path = Path(path) if path is not None else default_config_dir() / "rules.yaml"
+def _deep_merge(base: dict, override: dict) -> dict:
+    merged = dict(base)
+    for k, v in override.items():
+        if isinstance(v, dict) and isinstance(merged.get(k), dict):
+            merged[k] = _deep_merge(merged[k], v)
+        else:
+            merged[k] = v
+    return merged
+
+
+def load_rules(
+    base_path: Optional[Path | str] = None,
+    override_path: Optional[Path | str] = None,
+) -> RulesConfig:
+    """Load rules.yaml and optionally deep-merge an override YAML file on top."""
+    cfg_path = Path(base_path) if base_path is not None else default_config_dir() / "rules.yaml"
     with cfg_path.open("r", encoding="utf-8") as fh:
         raw = yaml.safe_load(fh)
     if not isinstance(raw, dict):
         raise ConfigError(f"Invalid config in {cfg_path.name}: root must be a mapping")
+
+    source_for_err = cfg_path
+    if override_path is not None:
+        ov_path = Path(override_path)
+        with ov_path.open("r", encoding="utf-8") as fh:
+            ov_raw = yaml.safe_load(fh)
+        if not isinstance(ov_raw, dict):
+            raise ConfigError(f"Invalid config in {ov_path.name}: root must be a mapping")
+        raw = _deep_merge(raw, ov_raw)
+        source_for_err = ov_path
+
     try:
         return RulesConfig.model_validate(raw)
     except ValidationError as exc:
-        raise ConfigError(_format_validation_error(exc, cfg_path)) from exc
+        raise ConfigError(_format_validation_error(exc, source_for_err)) from exc
+
+
+def load_rules_config(path: Optional[Path | str] = None) -> RulesConfig:
+    """Load and validate rules configuration from YAML."""
+    return load_rules(base_path=path)

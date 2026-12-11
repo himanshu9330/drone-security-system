@@ -7,7 +7,30 @@ import numpy as np
 
 from droneguard.config import HazardHeuristicConfig
 from droneguard.schema import ObservedObject
-from droneguard.video.colors import _rgb_to_hsv_arrays
+
+
+def _rgb_to_hsv_arrays(rgb: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Convert uint8 RGB image (H, W, 3) to H (0..360), S (0..1), V (0..1)."""
+    arr = rgb.astype(np.float32) / 255.0
+    r, g, b = arr[..., 0], arr[..., 1], arr[..., 2]
+    cmax = np.max(arr, axis=-1)
+    cmin = np.min(arr, axis=-1)
+    diff = cmax - cmin
+
+    h = np.zeros_like(cmax)
+    mask = diff > 1e-6
+
+    r_mask = mask & (cmax == r)
+    g_mask = mask & (cmax == g)
+    b_mask = mask & (cmax == b)
+
+    h[r_mask] = (60.0 * ((g[r_mask] - b[r_mask]) / diff[r_mask])) % 360.0
+    h[g_mask] = (60.0 * ((b[g_mask] - r[g_mask]) / diff[g_mask]) + 120.0) % 360.0
+    h[b_mask] = (60.0 * ((r[b_mask] - g[b_mask]) / diff[b_mask]) + 240.0) % 360.0
+
+    s = np.where(cmax > 1e-6, diff / np.where(cmax > 1e-6, cmax, 1.0), 0.0)
+    v = cmax
+    return h, s, v
 
 
 def detect_hazards_heuristic(

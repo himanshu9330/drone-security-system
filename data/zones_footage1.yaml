@@ -1,0 +1,13 @@
+zones:
+  - name: sidewalk
+    display_name: sidewalk
+    description: the paved walkway on the left side of the frame
+    restricted: false
+  - name: road
+    display_name: road
+    description: the street in the middle and far background
+    restricted: false
+  - name: parked_car_area
+    display_name: parked car
+    description: the parked car at the bottom right of the frame and the space right beside it
+    restricted: false

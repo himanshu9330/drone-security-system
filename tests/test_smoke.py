@@ -22,9 +22,11 @@ DRONEGUARD_MODULES = [
     "droneguard.agent",
     "droneguard.summary",
     "droneguard.video",
-    "droneguard.video.perception",
+    "droneguard.video.frames",
+    "droneguard.video.prompts",
+    "droneguard.video.scene_memory",
+    "droneguard.video.mapper",
     "droneguard.video.vlm",
-    "droneguard.video.colors",
     "droneguard.video.telemetry_sim",
 ]
 

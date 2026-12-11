@@ -1,0 +1,6 @@
+{
+  "key": "bd23daaed7d2fe2ec6621838323db3ec7f50ab5557553d69c084adaac6aa02f4",
+  "model_used": "qwen/qwen3.8-27b",
+  "raw_text": "{\n  \"scene\": \"A dog walks down the street at night with a parked car visible in the foreground.\",\n  \"lighting\": \"night\",\n  \"objects\": [\n    {\n      \"label\": \"animal\",\n      \"color\": \"dark\",\n      \"make_model\": null,\n      \"description\": \"dark dog walking on street\",\n      \"attire\": null,\n      \"carried_items\": [],\n      \"posture\": \"walking\",\n      \"interacting_with\": null,\n      \"body_part_contact\": null,\n      \"activity\": \"walking\",\n      \"zone\": \"road\",\n      \"adjacent_to_vehicle\": false,\n      \"confidence\": 0.9\n    },\n    {\n      \"label\": \"car\",\n      \"color\": \"light\",\n      \"make_model\": null,\n      \"description\": \"sedan parked on street\",\n      \"attire\": null,\n      \"carried_items\": [],\n      \"posture\": \"unknown\",\n      \"interacting_with\": null,\n      \"body_part_contact\": null,\n      \"activity\": \"parked\",\n      \"zone\": \"parked_car_area\",\n      \"adjacent_to_vehicle\": false,\n      \"confidence\": 0.9\n    }\n  ],\n  \"hazards\": {\n    \"fire_or_smoke\": false,\n    \"reason\": null\n  },\n  \"notable\": null\n}",
+  "created_at": "2026-12-11T09:48:52.018614+00:00"
+}

@@ -1,0 +1,6 @@
+{
+  "key": "d4778c8f52ac5bb9804a16de5e480a9ebd572948e4e9b1924d4c84695319ed15",
+  "model_used": "nvidia/nemotron-3.5-super-vl:free",
+  "raw_text": "{\"hazards\": {\"fire_or_smoke\": false, \"reason\": \"No flames or smoke plume visible.\"}, \"lighting\": \"night\", \"notable\": \"A person in a red shirt is on the sidewalk near a gate.\", \"objects\": [{\"activity\": \"walking\", \"adjacent_to_vehicle\": false, \"color\": \"red\", \"confidence\": 0.85, \"description\": \"person in red shirt and dark shorts\", \"label\": \"person\", \"make_model\": null, \"zone\": \"sidewalk\"}], \"scene\": \"A person in a red shirt walks on a paved sidewalk at night near a gate.\"}",
+  "created_at": "2026-12-10T23:52:10.204886+00:00"
+}

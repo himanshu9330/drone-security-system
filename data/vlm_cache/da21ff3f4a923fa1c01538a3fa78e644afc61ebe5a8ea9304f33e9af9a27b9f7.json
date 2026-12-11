@@ -1,0 +1,6 @@
+{
+  "key": "da21ff3f4a923fa1c01538a3fa78e644afc61ebe5a8ea9304f33e9af9a27b9f7",
+  "model_used": "qwen/qwen3.8-27b",
+  "raw_text": "{\n  \"scene\": \"A thick white plume of smoke or mist obscures the majority of the frame, with a thin white line visible in the lower center.\",\n  \"lighting\": \"day\",\n  \"objects\": [],\n  \"hazards\": {\n    \"fire_or_smoke\": false,\n    \"reason\": \"The white plume is consistent with fog, mist, or haze, not a rising smoke plume from a fire.\"\n  }\n  ,\n  \"notable\": \"The white plume is consistent with fog, mist, or haze, not a rising smoke plume from a fire.\"\n}",
+  "created_at": "2026-12-11T09:57:31.339471+00:00"
+}

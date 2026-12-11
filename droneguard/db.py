@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS frames (
     battery_pct REAL,
     location TEXT,
     status TEXT,
+    lighting TEXT,
     warnings TEXT NOT NULL DEFAULT '[]',
     PRIMARY KEY (session_id, frame_id),
     FOREIGN KEY (session_id) REFERENCES sessions(session_id) ON DELETE CASCADE
@@ -47,6 +48,8 @@ CREATE TABLE IF NOT EXISTS detections (
     confidence REAL NOT NULL DEFAULT 1.0,
     zone TEXT NOT NULL DEFAULT 'unknown',
     activity TEXT,
+    description TEXT,
+    adjacent_to_vehicle INTEGER NOT NULL DEFAULT 0,
     bbox_json TEXT,
     entity_id TEXT,
     FOREIGN KEY (session_id, frame_id) REFERENCES frames(session_id, frame_id) ON DELETE CASCADE
@@ -127,7 +130,9 @@ def connect(path: str | Path, read_only: bool = False) -> sqlite3.Connection:
     else:
         if path_str != ":memory:":
             Path(path).parent.mkdir(parents=True, exist_ok=True)
-        conn = sqlite3.connect(path_str)
+        conn = sqlite3.connect(path_str, timeout=15.0)
+        if path_str != ":memory:":
+            conn.execute("PRAGMA journal_mode = WAL;")
 
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON;")
@@ -160,6 +165,9 @@ def init_schema(conn: sqlite3.Connection) -> None:
     """Create all tables, FTS5 virtual table, and indexes if they do not exist."""
     with transaction(conn):
         conn.executescript(SCHEMA_SQL)
+        _ensure_column(conn, "frames", "lighting", "TEXT")
+        _ensure_column(conn, "detections", "description", "TEXT")
+        _ensure_column(conn, "detections", "adjacent_to_vehicle", "INTEGER NOT NULL DEFAULT 0")
         _ensure_column(conn, "entities", "color_confidence", "REAL")
         _ensure_column(conn, "alerts", "recommendation", "TEXT NOT NULL DEFAULT ''")
 

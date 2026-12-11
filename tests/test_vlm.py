@@ -11,7 +11,6 @@ import requests
 
 from droneguard.config import load_zones_config
 from droneguard.schema import ObservedObject
-from droneguard.video.perception import merge_vlm_into_objects
 from droneguard.video.vlm import (
     VlmClient,
     VlmConfig,
@@ -189,30 +188,6 @@ def test_timeout_fallback_cache_and_no_secret_in_logs(tmp_path: Path, caplog) ->
     assert img_url.startswith("data:image/jpeg;base64,")
     assert captured_payloads[0]["model"] == "primary-vis"
     assert secret_key not in caplog.text
-
-
-def test_merge_vlm_adds_missed_objects_and_hazards() -> None:
-    zones_cfg = load_zones_config()
-    yolo_objs = [ObservedObject(label="truck", color="blue", zone="driveway", confidence=0.9)]
-    vlm_resp = VlmResponse(
-        scene="Blue Ford F150 in driveway with smoke near garage",
-        objects=[
-            {"label": "truck", "color": "blue", "make_model": "Ford F150", "activity": "parked", "zone_hint": "driveway"},
-            {"label": "person", "color": "black", "make_model": None, "activity": "walking", "zone_hint": "main gate"},
-        ],
-        hazards=[{"type": "smoke", "confidence": "high", "where": "garage"}],
-    )
-    merged = merge_vlm_into_objects(yolo_objs, vlm_resp, zones_cfg)
-    labels = [o.label for o in merged]
-    assert labels == ["truck", "person", "smoke"]
-    assert merged[0].make_model == "Ford F150"
-    assert merged[0].source == "yolo"
-    assert merged[1].confidence == 0.5
-    assert merged[1].source == "vlm"
-    assert merged[1].zone == "main_gate"
-    assert merged[2].label == "smoke"
-    assert merged[2].zone == "garage"
-    assert merged[2].source == "vlm"
 
 
 def test_vlm_budget_planner_triggers() -> None:

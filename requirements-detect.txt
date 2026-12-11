@@ -1,0 +1,3 @@
+# Optional local object detector (CPU only). Not included in requirements.txt.
+# Install CPU torch first: pip install torch --index-url https://download.pytorch.org/whl/cpu
+ultralytics>=8.3.0

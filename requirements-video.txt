@@ -1,8 +1,4 @@
 -r requirements.txt
-# Install the CPU build of torch with:
-# pip install torch --index-url https://download.pytorch.org/whl/cpu
-ultralytics
 opencv-python-headless
 numpy
 pillow
-python-dotenv

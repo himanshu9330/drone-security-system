@@ -1,0 +1,6 @@
+{
+  "key": "f3c6378995d6fc4ed1750400663020ea53b3cf4f7840bd9520c4de9f60390aa6",
+  "model_used": "qwen/qwen3.8-27b",
+  "raw_text": "{\"scene\": \"A person with a backpack is walking on the sidewalk next to a parked car at night.\", \"lighting\": \"night\", \"objects\": [{\"label\": \"person\", \"color\": \"dark\", \"make_model\": null, \"description\": \"dark clothing with backpack\", \"attire\": \"dark clothing\", \"carried_items\": [\"backpack\"], \"posture\": \"walking\", \"interacting_with\": null, \"body_part_contact\": null, \"activity\": \"walking\", \"zone\": \"sidewalk\", \"adjacent_to_vehicle\": false, \"confidence\": 0.9}, {\"label\": \"car\", \"color\": \"light\", \"make_model\": null, \"description\": \"sedan parked on street\", \"attire\": null, \"carried_items\": [], \"posture\": \"unknown\", \"interacting_with\": null, \"body_part_contact\": null, \"activity\": \"parked\", \"zone\": \"parked_car_area\", \"adjacent_to_vehicle\": false, \"confidence\": 0.9}], \"hazards\": {\"fire_or_smoke\": false, \"reason\": \"No fire or smoke visible.\"}, \"notable\": null}",
+  "created_at": "2026-12-11T09:48:31.795557+00:00"
+}

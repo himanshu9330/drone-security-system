@@ -1,0 +1,6 @@
+{
+  "key": "853ea9abf85ee899836c47e63dc8060b132c12532dc2cae891d5259c98f6fadf",
+  "model_used": "nvidia/nemotron-3.5-super-vl:free",
+  "raw_text": "{\"hazards\": {\"fire_or_smoke\": false, \"reason\": \"No flames or smoke plume visible.\"}, \"lighting\": \"night\", \"notable\": \"A person runs across the gas station forecourt at night.\", \"objects\": [{\"activity\": \"running\", \"adjacent_to_vehicle\": false, \"color\": \"dark\", \"confidence\": 0.9, \"description\": \"dark hoodie and backpack\", \"label\": \"person\", \"make_model\": null, \"zone\": \"sidewalk\"}], \"scene\": \"A person runs across a gas station forecourt at night.\"}",
+  "created_at": "2026-12-11T00:01:14.019516+00:00"
+}

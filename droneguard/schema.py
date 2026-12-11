@@ -7,7 +7,18 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 DroneStatus = Literal["docked", "taking_off", "monitoring", "returning", "landing"]
-ObjectLabel = Literal["person", "car", "truck", "bus", "motorcycle", "bicycle", "fire", "smoke"]
+ObjectLabel = Literal[
+    "person",
+    "car",
+    "truck",
+    "bus",
+    "motorcycle",
+    "bicycle",
+    "animal",
+    "other",
+    "fire",
+    "smoke",
+]
 SourceType = Literal["text", "video"]
 Severity = Literal["low", "medium", "high", "critical"]
 EventType = Literal[
@@ -49,6 +60,13 @@ class ObservedObject(BaseModel):
     bbox: Optional[list[float]] = None
     zone: str = "unknown"
     activity: Optional[str] = None
+    description: Optional[str] = None
+    attire: Optional[str] = None
+    carried_items: list[str] = Field(default_factory=list)
+    posture: Optional[str] = None
+    interacting_with: Optional[str] = None
+    body_part_contact: Optional[str] = None
+    adjacent_to_vehicle: bool = False
     source: str = "text"
     role: Optional[str] = None
 
@@ -89,6 +107,13 @@ class ObservedObject(BaseModel):
             return make_clean
 
         if self.label == "person":
+            if self.description and self.description.strip():
+                return f"Person in {self.description.strip()}"
+            if self.attire and self.attire.strip():
+                items = [str(i).strip() for i in self.carried_items if str(i).strip()]
+                if items:
+                    return f"Person in {self.attire.strip()} with {', '.join(items)}"
+                return f"Person in {self.attire.strip()}"
             if color_clean:
                 return f"Person in {color_clean.lower()}"
             return "Person"
@@ -111,6 +136,9 @@ class Observation(BaseModel):
     scene_description: str = ""
     telemetry: Optional[Telemetry] = None
     image_path: Optional[str] = None
+    lighting: Optional[str] = None
+    hazard_fire_smoke: bool = False
+    hazard_reason: Optional[str] = None
     warnings: list[str] = Field(default_factory=list)
 
 

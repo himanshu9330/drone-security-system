@@ -125,6 +125,29 @@ def sample_frames(
     return sampled
 
 
+def find_unanalysed_gaps(
+    frames: list[SampledFrame],
+    expected_interval_s: float = 2.0,
+) -> list[dict[str, Any]]:
+    """Return time gaps between consecutive sampled frames exceeding expected_interval_s + 0.5s."""
+    gaps: list[dict[str, Any]] = []
+    threshold = max(0.5, float(expected_interval_s)) + 0.5
+    for i in range(len(frames) - 1):
+        cur, nxt = frames[i], frames[i + 1]
+        dt = nxt.t_seconds - cur.t_seconds
+        if dt > threshold:
+            gaps.append(
+                {
+                    "start_frame": cur.frame_id,
+                    "end_frame": nxt.frame_id,
+                    "start_s": round(cur.t_seconds, 1),
+                    "end_s": round(nxt.t_seconds, 1),
+                    "gap_s": round(dt, 1),
+                }
+            )
+    return gaps
+
+
 def save_keyframes(
     frames: list[SampledFrame],
     out_dir: str | Path,

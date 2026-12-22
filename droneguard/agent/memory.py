@@ -83,7 +83,7 @@ def _llm_rewrite_followup(
     last_turns: list[dict[str, Any]],
     llm_fn: Optional[Callable[[str], str]] = None,
 ) -> Optional[str]:
-    if llm_fn is None and not os.environ.get("OPENROUTER_API_KEY", "").strip():
+    if llm_fn is None:
         return None
     hist_txt = "\n".join(f"{m.get('role')}: {m.get('content')}" for m in last_turns[-4:])
     prompt = (

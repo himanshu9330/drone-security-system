@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { SkeletonCard } from "@/components/ui/Skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/StateBox";
 import { useToast } from "@/components/ui/Toast";
+import { PageTransition } from "@/components/ui/PageTransition";
 
 export default function AnalysesHistoryPage() {
   const queryClient = useQueryClient();
@@ -44,7 +45,8 @@ export default function AnalysesHistoryPage() {
     <div className="min-h-screen bg-ink text-text-primary flex flex-col">
       <HeaderBar health={healthQuery.data} />
 
-      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6 space-y-6">
+      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6">
+        <PageTransition className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="font-heading text-2xl font-bold tracking-tight">
@@ -167,6 +169,7 @@ export default function AnalysesHistoryPage() {
             })}
           </div>
         )}
+        </PageTransition>
       </main>
     </div>
   );

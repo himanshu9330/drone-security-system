@@ -1,0 +1,7 @@
+# Google AI Studio free-tier limits for Gemini Vision.
+# Copy your real RPM / RPD values from Google AI Studio here (or override via GEMINI_RPM / GEMINI_RPD in .env).
+model: "gemini-3.5-flash-lite"
+rpm_limit: 15
+rpd_limit: 1000
+batch_size: 10
+max_rpm_retries: 3

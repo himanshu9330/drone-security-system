@@ -1,7 +1,0 @@
-# Local Florence-2-base perception dependencies (CPU or GPU).
-# Uses native transformers checkpoint: florence-community/Florence-2-base
-# with Florence2ForConditionalGeneration and AutoProcessor (no trust_remote_code).
--r requirements-video.txt
-torch
-transformers>=4.56
-accelerate

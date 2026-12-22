@@ -22,6 +22,15 @@ test.describe("Phase 7 Visual & Resilience Audit", () => {
     expect(timelineBox!.y + timelineBox!.height).toBeLessThanOrEqual(768);
     expect(alertsTabBox!.y + alertsTabBox!.height).toBeLessThanOrEqual(768);
 
+    const topIncidentBox = await page.getByText("What happened").first().boundingBox();
+    expect(topIncidentBox).not.toBeNull();
+    expect(topIncidentBox!.y + topIncidentBox!.height).toBeLessThanOrEqual(768);
+
+    await page.screenshot({
+      path: path.join(SHOTS_DIR, "investigation_1366.png"),
+      fullPage: false,
+    });
+
     // Clicking DroneGuard returns to /
     await page.getByRole("link", { name: /DroneGuard/i }).click();
     await expect(page).toHaveURL(/\/$/);
@@ -36,6 +45,10 @@ test.describe("Phase 7 Visual & Resilience Audit", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/analyses/video_footage1?frame=F002");
     await expect(page.getByText("13 frames", { exact: true })).toBeVisible();
+    await page.waitForFunction(() => {
+      const imgs = Array.from(document.querySelectorAll('[data-testid="filmstrip-timeline"] img'));
+      return imgs.length > 0 && imgs.every((img) => (img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth > 0);
+    });
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth
@@ -87,7 +100,7 @@ test.describe("Phase 7 Visual & Resilience Audit", () => {
   test("reduced motion preference is respected", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/analyses/video_footage1?frame=F001");
-    await expect(page.getByText("13 frames", { exact: true })).toBeVisible();
+    await expect(page.getByText("1 / 13")).toBeVisible();
     await page.keyboard.press("ArrowRight");
     await expect(page).toHaveURL(/frame=F002/);
   });
@@ -113,5 +126,119 @@ test.describe("Phase 7 Visual & Resilience Audit", () => {
       path: path.join(SHOTS_DIR, "offline_state.png"),
       fullPage: false,
     });
+  });
+
+  test("audit captures /, /analyses, Ask drawer, Telemetry, and not-found", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Drone Security Analysis" })).toBeVisible();
+    await page.screenshot({ path: path.join(SHOTS_DIR, "start_1440.png"), fullPage: false });
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: path.join(SHOTS_DIR, "start_390.png"), fullPage: false });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/analyses");
+    await expect(page.getByText("No analyses yet")).toBeVisible();
+    await page.screenshot({ path: path.join(SHOTS_DIR, "analyses_empty_1440.png"), fullPage: false });
+
+    await page.goto("/analyses/unknown_audit_999");
+    await expect(page.getByText("Analysis not found")).toBeVisible();
+    await page.screenshot({ path: path.join(SHOTS_DIR, "not_found_1440.png"), fullPage: false });
+
+    await page.goto("/analyses/video_footage1?frame=F002");
+    await page.getByRole("tab", { name: /Telemetry/i }).click();
+    await expect(page.getByText("Battery (%)")).toBeVisible();
+    await page.screenshot({ path: path.join(SHOTS_DIR, "telemetry_1440.png"), fullPage: false });
+
+    await page.getByRole("button", { name: /^Ask$/i }).click();
+    await expect(page.getByRole("heading", { name: "Ask DroneGuard" })).toBeVisible();
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(SHOTS_DIR, "ask_drawer_1440.png"), fullPage: false });
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: path.join(SHOTS_DIR, "ask_drawer_390.png"), fullPage: false });
+  });
+
+  test("captures processing screen at 1440x900 and 390x844", async ({ page }) => {
+    await page.route("**/uploads/video", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          job_id: "job_audit_1",
+          session_id: "video_footage1",
+          from_file_cache: false,
+        }),
+      })
+    );
+    const runningPayload = {
+      job_id: "job_audit_1",
+      session_id: "video_footage1",
+      status: "running",
+      stage: "Analysing 1 of 10 (batch)",
+      frames_done: 5,
+      total_frames: 10,
+      elapsed_s: 3.2,
+      error_message: null,
+    };
+    await page.route("**/jobs/job_audit_1", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(runningPayload),
+      })
+    );
+    await page.route("**/sessions/video_footage1/frames*", async (route) => {
+      const response = await route.fetch();
+      const json = await response.json();
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(Array.isArray(json) ? json.slice(0, 5) : []),
+      });
+    });
+    await page.route("**/jobs/job_audit_1/events", (route) => {
+      route.fulfill({
+        status: 200,
+        contentType: "text/event-stream",
+        body: `data: ${JSON.stringify(runningPayload)}\n\n`,
+      });
+    });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    await page.locator('input[type="file"]').first().setInputFiles({
+      name: "street_night.mp4",
+      mimeType: "video/mp4",
+      buffer: Buffer.from("fake-mp4-bytes"),
+    });
+    await page.getByRole("button", { name: "Analyze video" }).click();
+    await expect(page.getByTestId("frame-slot-F005")).toHaveAttribute("data-lit", "true");
+    await page.waitForFunction(() => {
+      const imgs = Array.from(document.querySelectorAll('[data-testid="processing-frame-grid"] img'));
+      return imgs.length === 5 && imgs.every((img) => (img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth > 0);
+    });
+    await page.screenshot({ path: path.join(SHOTS_DIR, "processing_1440.png"), fullPage: false });
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: path.join(SHOTS_DIR, "processing_390.png"), fullPage: false });
+  });
+
+  test("captures keyboard shortcuts dialog at 1440x900 and mobile bottom sheet at 390x844", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/analyses/video_footage1?frame=F002");
+    await expect(page.getByText("13 frames", { exact: true })).toBeVisible();
+    await page.keyboard.press("?");
+    await expect(page.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeVisible();
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: path.join(SHOTS_DIR, "shortcuts_1440.png"), fullPage: false });
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: path.join(SHOTS_DIR, "shortcuts_390.png"), fullPage: false });
   });
 });

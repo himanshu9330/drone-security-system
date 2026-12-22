@@ -382,6 +382,21 @@ export function AskPanel({
                     );
                   })}
 
+                  {messages.length > 0 && !askMutation.isPending && (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {EXAMPLE_QUESTIONS.slice(0, 3).map((q) => (
+                        <button
+                          key={q}
+                          type="button"
+                          onClick={() => askMutation.mutate(q)}
+                          className="rounded-full border border-line bg-raised/70 px-2.5 py-1 text-[11px] text-muted hover:border-accent/60 hover:text-text transition-colors"
+                        >
+                          {q}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
                   {askMutation.isPending && (
                     <div className="flex items-center gap-2 rounded-lg border border-line bg-elevated/40 px-3.5 py-2.5 text-xs text-text-muted">
                       <Loader2 className="h-4 w-4 animate-spin text-sodium" />

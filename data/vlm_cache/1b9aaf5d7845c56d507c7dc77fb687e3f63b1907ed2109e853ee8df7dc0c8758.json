@@ -1,0 +1,7 @@
+{
+  "key": "1b9aaf5d7845c56d507c7dc77fb687e3f63b1907ed2109e853ee8df7dc0c8758",
+  "model_used": "gemini-3.5-flash-lite",
+  "prompt_version": "gemini_batch_v2",
+  "raw_text": "{\"frame_id\": \"F003\", \"scene\": \"A person bends near the door of a parked car at night.\", \"lighting\": \"night\", \"objects\": [{\"label\": \"car\", \"bbox\": [0.57, 0.568, 0.992, 1.0], \"color\": null, \"make_model\": null, \"description\": \"parked sedan\", \"attire\": null, \"carried_items\": [], \"posture\": \"unknown\", \"activity\": \"parked\", \"zone\": \"parked_car_area\", \"adjacent_to_vehicle\": false, \"interacting_with\": null, \"body_part_contact\": null, \"confidence\": 0.95}, {\"label\": \"person\", \"bbox\": [0.648, 0.373, 0.946, 0.92], \"color\": null, \"make_model\": null, \"description\": \"person leaning against car door\", \"attire\": null, \"carried_items\": [\"backpack\"], \"posture\": \"crouching\", \"activity\": \"loitering\", \"zone\": \"parked_car_area\", \"adjacent_to_vehicle\": true, \"interacting_with\": \"car\", \"body_part_contact\": \"hand\", \"confidence\": 0.9}], \"hazards\": {\"fire_or_smoke\": false, \"reason\": null}, \"notable\": null}",
+  "created_at": "2026-12-22T23:15:06.018182+00:00"
+}

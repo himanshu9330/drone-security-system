@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { motion } from "motion/react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -35,13 +36,13 @@ interface FrameViewerProps {
 }
 
 function boxColor(det: DetectionItem, isSelected: boolean): string {
-  if (isSelected) return "#F2B33D";
-  if (det.adjacent_to_vehicle) return "#F0525B";
-  if (det.label === "person") return "#F2B33D";
+  if (isSelected) return "#4DE8F4";
+  if (det.adjacent_to_vehicle) return "#FF3B5C";
+  if (det.label === "person") return "#4DE8F4";
   if (det.label === "car" || det.label === "truck" || det.label === "bus" || det.label === "motorcycle") {
-    return "#5BA8E5";
+    return "#8B9CFF";
   }
-  return "#93A0B8";
+  return "#9A9AA5";
 }
 
 function normalizeBbox(
@@ -101,9 +102,19 @@ export function FrameViewer({
   return (
     <div className="rounded-lg border border-line bg-panel overflow-hidden">
       {/* Stage */}
-      <div className="relative flex min-h-[190px] sm:min-h-[220px] max-h-[345px] items-center justify-center bg-black/80 p-2">
+      <div className="relative flex min-h-[210px] sm:min-h-[250px] max-h-[345px] items-center justify-center overflow-hidden bg-black p-2">
+        {frame.has_image && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={frameImageUrl(sessionId, frame.frame_id)}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover blur-2xl opacity-35 brightness-50 select-none"
+          />
+        )}
+
         {frame.has_image ? (
-          <div className="relative inline-block max-w-full">
+          <div className="relative z-10 inline-block max-w-full">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               key={`${sessionId}-${frame.frame_id}`}
@@ -113,7 +124,7 @@ export function FrameViewer({
                 const img = e.currentTarget;
                 setNatSize({ w: img.naturalWidth, h: img.naturalHeight });
               }}
-              className="block max-h-[320px] xl:max-h-[330px] w-auto max-w-full rounded object-contain select-none"
+              className="block max-h-[320px] xl:max-h-[330px] w-auto max-w-full rounded object-contain select-none shadow-[0_0_24px_rgba(0,0,0,0.8)]"
             />
             {showBoxes && boxDetections.length > 0 && (
               <svg
@@ -130,17 +141,44 @@ export function FrameViewer({
                   const color = boxColor(det, isSelected);
                   const labelText = `${det.label}${det.adjacent_to_vehicle ? " · near car" : ""}`;
                   const labelY = y > 6 ? y - 1.2 : y + 4.2;
+                  const cx = Math.min(3.5, w * 0.25);
+                  const cy = Math.min(3.5, h * 0.25);
+                  const x2 = x + w;
+                  const y2 = y + h;
+                  const bracketPath = [
+                    `M ${x} ${y + cy} L ${x} ${y} L ${x + cx} ${y}`,
+                    `M ${x2 - cx} ${y} L ${x2} ${y} L ${x2} ${y + cy}`,
+                    `M ${x2} ${y2 - cy} L ${x2} ${y2} L ${x2 - cx} ${y2}`,
+                    `M ${x + cx} ${y2} L ${x} ${y2} L ${x} ${y2 - cy}`,
+                  ].join(" ");
 
                   return (
-                    <g key={det.id}>
+                    <motion.g
+                      key={`${det.id}-${isSelected ? "lock" : "idle"}`}
+                      data-testid={`bbox-${det.id}`}
+                      data-selected={isSelected ? "true" : "false"}
+                      initial={isSelected ? { scale: 1.05, opacity: 0.7 } : false}
+                      animate={{ scale: 1, opacity: 1 }}
+                      transition={{ duration: 0.18, ease: "easeOut" }}
+                      style={{ transformBox: "fill-box", transformOrigin: "center" }}
+                      className="pointer-events-auto cursor-pointer"
+                      onMouseEnter={() => onSelectDetection?.(det.id)}
+                      onMouseLeave={() => onSelectDetection?.(null)}
+                    >
                       <rect
                         x={x}
                         y={y}
                         width={w}
                         height={h}
+                        fill={isSelected ? color : "transparent"}
+                        fillOpacity={isSelected ? 0.12 : 0}
+                      />
+                      <path
+                        d={bracketPath}
                         fill="none"
                         stroke={color}
-                        strokeWidth={isSelected ? 0.75 : 0.45}
+                        strokeWidth={isSelected ? 1.8 : 1.1}
+                        strokeLinecap="square"
                         vectorEffect="non-scaling-stroke"
                       />
                       <rect
@@ -149,20 +187,20 @@ export function FrameViewer({
                         width={Math.min(46, Math.max(12, labelText.length * 1.45))}
                         height={3.8}
                         fill={color}
-                        fillOpacity={0.92}
+                        fillOpacity={isSelected ? 1 : 0.9}
                         rx={0.5}
                       />
                       <text
                         x={x + 0.8}
                         y={Math.max(2.6, labelY - 0.8)}
-                        fill="#0E1420"
+                        fill="#000000"
                         fontSize={2.4}
                         fontWeight={700}
                         fontFamily="sans-serif"
                       >
                         {labelText}
                       </text>
-                    </g>
+                    </motion.g>
                   );
                 })}
               </svg>
@@ -188,7 +226,7 @@ export function FrameViewer({
         )}
 
         {/* Overlay badges */}
-        <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-2">
+        <div className="pointer-events-none absolute left-3 top-3 z-20 flex items-center gap-2">
           <span className="rounded bg-ink/85 px-2 py-0.5 font-mono text-xs font-semibold text-sodium tabular-nums border border-line">
             {frame.frame_id} · {formatClock(frame.ts)}
           </span>

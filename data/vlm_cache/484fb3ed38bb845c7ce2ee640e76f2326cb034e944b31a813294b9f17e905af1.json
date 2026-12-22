@@ -1,0 +1,7 @@
+{
+  "key": "484fb3ed38bb845c7ce2ee640e76f2326cb034e944b31a813294b9f17e905af1",
+  "model_used": "gemini-3.5-flash-lite",
+  "prompt_version": "gemini_batch_v2",
+  "raw_text": "{\"frame_id\": \"F006\", \"scene\": \"A person stands beside a parked car on the sidewalk at night.\", \"lighting\": \"night\", \"objects\": [{\"label\": \"car\", \"bbox\": [0.57, 0.568, 0.992, 1.0], \"color\": null, \"make_model\": null, \"description\": \"parked sedan\", \"attire\": null, \"carried_items\": [], \"posture\": \"unknown\", \"activity\": \"parked\", \"zone\": \"parked_car_area\", \"adjacent_to_vehicle\": false, \"interacting_with\": null, \"body_part_contact\": null, \"confidence\": 0.95}, {\"label\": \"person\", \"bbox\": [0.599, 0.281, 0.936, 0.64], \"color\": null, \"make_model\": null, \"description\": \"person by car door\", \"attire\": null, \"carried_items\": [\"backpack\"], \"posture\": \"crouching\", \"activity\": \"loitering\", \"zone\": \"parked_car_area\", \"adjacent_to_vehicle\": true, \"interacting_with\": \"car\", \"body_part_contact\": \"hand\", \"confidence\": 0.9}], \"hazards\": {\"fire_or_smoke\": false, \"reason\": null}, \"notable\": null}",
+  "created_at": "2026-12-22T23:15:06.028469+00:00"
+}

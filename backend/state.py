@@ -58,8 +58,50 @@ def _connect_state(db_path: Path = DEFAULT_STATE_DB_PATH) -> sqlite3.Connection:
         );
         """
     )
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS visitor_daily_uploads (
+            date_pt TEXT NOT NULL,
+            visitor_id TEXT NOT NULL,
+            upload_count INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (date_pt, visitor_id)
+        );
+        """
+    )
     conn.commit()
     return conn
+
+
+def reserve_visitor_daily_upload(
+    visitor_id: str,
+    max_per_day: int,
+    date_pt: str,
+    state_db: Path = DEFAULT_STATE_DB_PATH,
+) -> bool:
+    """Enforce per-visitor daily upload cap so one visitor cannot exhaust shared quota."""
+    if max_per_day <= 0:
+        return True
+    conn = _connect_state(state_db)
+    try:
+        row = conn.execute(
+            "SELECT upload_count FROM visitor_daily_uploads WHERE date_pt = ? AND visitor_id = ?",
+            (date_pt, visitor_id),
+        ).fetchone()
+        cnt = int(row["upload_count"]) if row else 0
+        if cnt >= max_per_day:
+            return False
+        conn.execute(
+            """
+            INSERT INTO visitor_daily_uploads(date_pt, visitor_id, upload_count)
+            VALUES (?, ?, ?)
+            ON CONFLICT(date_pt, visitor_id) DO UPDATE SET upload_count = excluded.upload_count
+            """,
+            (date_pt, visitor_id, cnt + 1),
+        )
+        conn.commit()
+        return True
+    finally:
+        conn.close()
 
 
 def register_uploaded_session(

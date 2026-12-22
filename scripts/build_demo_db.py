@@ -59,8 +59,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Build data/demo.db reproducibly.")
     parser.add_argument("--db", default="data/demo.db", help="Output SQLite DB path")
     parser.add_argument("--video", default="data/videos/footage1.mp4", help="Video path for video_footage1")
-    parser.add_argument("--backend", default="florence", help="VLM backend: florence (default) or openrouter")
-    parser.add_argument("--zones", default="config/zones_footage1_florence.yaml", help="Zones YAML for video")
+    parser.add_argument("--backend", default="gemini", help="VLM backend: gemini (default) or openrouter")
+    parser.add_argument("--zones", default="config/zones_footage1.yaml", help="Zones YAML for video")
     parser.add_argument("--live", action="store_true", help="Run live inference instead of --replay")
     args = parser.parse_args(argv)
 

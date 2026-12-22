@@ -28,6 +28,37 @@ SYSTEM_PROMPT = (
 )
 
 
+GEMINI_PROMPT_VERSION = "gemini_batch_v2"
+
+BATCH_SYSTEM_PROMPT = (
+    "You are the vision module of a security drone monitoring a fixed property. "
+    "You receive up to 10 timestamped camera frames in one request (each labelled with its frame_id and time offset). "
+    "Return ONLY a JSON array with one object per frame_id, in the same order, matching this shape:\n"
+    '[{"frame_id":"F001","scene":"one plain sentence","lighting":"day|night|dusk_dawn|unknown",'
+    '"objects":[{"label":"person|car|truck|bus|motorcycle|bicycle|animal|other",'
+    '"bbox":[0.0,0.0,1.0,1.0],"color":null,"make_model":null,"description":"short phrase",'
+    '"attire":null,"carried_items":[],"posture":"standing|crouching|kneeling|sitting|lying|running|walking|unknown",'
+    '"activity":"walking|running|standing|crouching|loitering|entering|leaving|parked|driving|climbing|other|unknown",'
+    '"zone":"zone_name_or_unknown","adjacent_to_vehicle":false,"interacting_with":null,"body_part_contact":null,"confidence":0.5}],'
+    '"hazards":{"fire_or_smoke":false,"reason":null},"notable":null}]\n'
+    "Rules: (1) Always include frame_id on every element. "
+    "(2) bbox must be normalised [x1, y1, x2, y2] in 0.0..1.0 (or null if unsure). "
+    "(3) Use 'unknown' (or null / []) whenever unsure; never guess or invent attire, carried items, or objects. "
+    "(4) Set adjacent_to_vehicle true only if a person is within arm's reach of or touching a vehicle; "
+    "set interacting_with and body_part_contact only when contact is clearly visible. "
+    "(5) Fog, mist, glare, and headlights are NOT fire or smoke; set hazards.fire_or_smoke true only for actual flames or rising smoke."
+)
+
+
+def build_zones_text(zones: ZonesConfig) -> str:
+    """Build concise zone list text for Gemini batch requests."""
+    lines = ["Zones (choose one name per object, or 'unknown'):"]
+    for z in zones.zones:
+        desc = z.description.strip() if z.description else z.display_name
+        lines.append(f"- {z.name}: {desc}")
+    return "\n".join(lines)
+
+
 def build_user_text(
     zones: ZonesConfig,
     memory_lines: list[str],

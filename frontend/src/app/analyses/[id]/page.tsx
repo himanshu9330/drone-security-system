@@ -22,9 +22,10 @@ import { IncidentTimeline } from "@/components/investigation/IncidentTimeline";
 import { RightRail } from "@/components/investigation/RightRail";
 import { DetailsStrip } from "@/components/investigation/DetailsStrip";
 import { AskPanel } from "@/components/investigation/AskPanel";
-import { SkeletonCard } from "@/components/ui/Skeleton";
+import { InvestigationSkeleton, SkeletonCard } from "@/components/ui/Skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/StateBox";
 import { useToast } from "@/components/ui/Toast";
+import { PageTransition } from "@/components/ui/PageTransition";
 
 function AnalysisDetailContent() {
   const params = useParams<{ id: string }>();
@@ -187,6 +188,11 @@ function AnalysisDetailContent() {
           }
           return !prev;
         });
+      } else if (e.key === "a" || e.key === "A") {
+        e.preventDefault();
+        setAskOpen((prev) => !prev);
+      } else if (e.key === "Escape") {
+        setAskOpen(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -215,14 +221,10 @@ function AnalysisDetailContent() {
 
   if (summaryQuery.isLoading) {
     return (
-      <div className="min-h-screen bg-ink text-text-primary flex flex-col">
+      <div className="min-h-screen bg-bg text-text flex flex-col">
         <HeaderBar health={healthQuery.data} activeSession={sessionId} />
-        <main className="mx-auto w-full max-w-[1440px] p-6 space-y-4">
-          <SkeletonCard />
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
-            <SkeletonCard />
-            <SkeletonCard />
-          </div>
+        <main className="mx-auto w-full max-w-[1440px] p-4 sm:p-6">
+          <InvestigationSkeleton />
         </main>
       </div>
     );
@@ -272,10 +274,11 @@ function AnalysisDetailContent() {
         onOpenAsk={() => setAskOpen(true)}
       />
 
-      <main className="mx-auto w-full max-w-[1440px] flex-1 space-y-4 px-4 py-4 sm:px-6">
+      <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-4 sm:px-6">
+        <PageTransition className="space-y-4">
         <SummaryBanner summary={summaryQuery.data} />
 
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px] items-start">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.85fr)_minmax(320px,1fr)] items-start">
           <div className="space-y-3 min-w-0">
             {framesQuery.isLoading ? (
               <SkeletonCard />
@@ -322,6 +325,7 @@ function AnalysisDetailContent() {
                 />
 
                 <IncidentTimeline
+                  sessionId={sessionId}
                   frames={frames}
                   alerts={alerts}
                   currentIndex={currentIndex}
@@ -356,6 +360,7 @@ function AnalysisDetailContent() {
           currentFrameId={currentFrame?.frame_id ?? null}
           onJumpToFrame={jumpToFrame}
         />
+        </PageTransition>
       </main>
 
       <AskPanel

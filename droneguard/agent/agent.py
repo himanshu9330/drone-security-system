@@ -173,16 +173,15 @@ def ask(
     used_llm = False
     final_text = det_text
 
-    if needs_llm and rows:
+    if needs_llm and rows and llm_fn is not None:
         vid = str((context or {}).get("visitor_id") or "")
         mem_facts = relevant_facts(session_id, effective_q, db_path=chat_db, visitor_id=vid) if chat_db else []
         prompt = _build_llm_prompt(rows, effective_q)
         if mem_facts:
             mem_str = "; ".join(f"{f['key']}={f['value']}" for f in mem_facts)
             prompt = f"{prompt} Remembered (verify against data): {mem_str}"
-        caller = llm_fn or _default_openrouter_call
         try:
-            llm_reply = caller(prompt)
+            llm_reply = llm_fn(prompt)
             valid_fids = {str(r["frame_id"]) for r in rows if r.get("frame_id")} | set(evidence)
             if llm_reply and _validate_cited_frames(llm_reply, valid_fids):
                 final_text = llm_reply

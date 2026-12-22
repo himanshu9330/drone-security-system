@@ -267,6 +267,31 @@ def strip_code_fences(raw_text: str) -> str:
     return text
 
 
+def _normalize_frame_dict(data: dict[str, Any]) -> dict[str, Any]:
+    """Normalize object bboxes (0..1 or 0..1000) before Pydantic validation."""
+    objs = data.get("objects")
+    if isinstance(objs, list):
+        for obj in objs:
+            if not isinstance(obj, dict):
+                continue
+            bbox = obj.get("bbox")
+            if isinstance(bbox, list) and len(bbox) == 4:
+                try:
+                    nums = [float(v) for v in bbox]
+                except (TypeError, ValueError):
+                    obj["bbox"] = None
+                    continue
+                if max(abs(v) for v in nums) > 1.5:
+                    if max(abs(v) for v in nums) <= 1000.5:
+                        nums = [v / 1000.0 for v in nums]
+                    else:
+                        obj["bbox"] = None
+                        continue
+                x1, y1, x2, y2 = [round(max(0.0, min(1.0, v)), 4) for v in nums]
+                obj["bbox"] = [x1, y1, x2, y2] if (x2 > x1 and y2 > y1) else None
+    return data
+
+
 def _parse_frame_state_json(raw_text: str) -> tuple[Optional[FrameState], Optional[str]]:
     """Strip fences, slice first '{' to last '}', parse JSON, and validate FrameState."""
     try:
@@ -276,9 +301,50 @@ def _parse_frame_state_json(raw_text: str) -> tuple[Optional[FrameState], Option
         if start == -1 or end == -1 or end < start:
             return None, "bad_json: no JSON object found"
         data = json.loads(cleaned[start : end + 1])
+        if isinstance(data, dict):
+            data = _normalize_frame_dict(data)
         return FrameState.model_validate(data), None
     except (json.JSONDecodeError, ValidationError, TypeError, ValueError) as exc:
         return None, f"bad_json: {exc}"
+
+
+def _parse_batch_frame_states_json(
+    raw_text: str,
+) -> tuple[dict[str, tuple[FrameState, dict[str, Any]]], Optional[str]]:
+    """Parse a JSON array of frame entries keyed by frame_id."""
+    try:
+        cleaned = strip_code_fences(raw_text)
+        start = cleaned.find("[")
+        end = cleaned.rfind("]")
+        if start == -1 or end == -1 or end < start:
+            # Fallback if model wrapped a single object in {}
+            s_obj, e_obj = cleaned.find("{"), cleaned.rfind("}")
+            if s_obj != -1 and e_obj > s_obj:
+                single = json.loads(cleaned[s_obj : e_obj + 1])
+                arr = [single] if isinstance(single, dict) else []
+            else:
+                return {}, "bad_json: no JSON array found"
+        else:
+            arr = json.loads(cleaned[start : end + 1])
+        if not isinstance(arr, list):
+            return {}, "bad_json: expected JSON array"
+    except (json.JSONDecodeError, TypeError, ValueError) as exc:
+        return {}, f"bad_json: {exc}"
+
+    out: dict[str, tuple[FrameState, dict[str, Any]]] = {}
+    for entry in arr:
+        if not isinstance(entry, dict):
+            continue
+        fid = str(entry.get("frame_id") or "").strip()
+        if not fid:
+            continue
+        norm = _normalize_frame_dict(dict(entry))
+        try:
+            fs = FrameState.model_validate(norm)
+            out[fid] = (fs, norm)
+        except ValidationError:
+            continue
+    return out, None
 
 
 class OpenRouterVlm:
@@ -312,6 +378,7 @@ class OpenRouterVlm:
         self._calls = 0
         self._cache_hits = 0
         self._failures = 0
+        self._last_usage: dict[str, int] = {}
         self._total_latency_s = 0.0
         self._last_call_monotonic: Optional[float] = None
 
@@ -596,56 +663,323 @@ class OpenRouterVlm:
 
 
 class GeminiVlm:
-    """Google Gemini Vision REST client (free-tier compatible) with disk cache and 1 retry."""
+    """Google Gemini Vision REST client (free-tier quota-friendly) with per-frame disk cache and batching."""
+
+    DEFAULT_MODEL = "gemini-3.5-flash-lite"
 
     def __init__(
         self,
         api_key: str = "",
-        model: str = "gemini-2.5-flash",
+        model: Optional[str] = None,
         cache_dir: str | Path = "data/vlm_cache",
         replay: bool = False,
-        timeout_s: float = 20.0,
+        timeout_s: float = 30.0,
         max_retries: int = 1,
+        prompt_version: str = "gemini_batch_v2",
+        limits_config: Any = None,
+        quota_db_path: Optional[str | Path] = None,
+        sleep_fn: Any = None,
     ) -> None:
+        from droneguard.video.gemini_limits import (
+            DEFAULT_QUOTA_DB_PATH,
+            load_gemini_config,
+        )
+
+        self.limits_config = limits_config if limits_config is not None else load_gemini_config()
         self.api_key = clean_env_value(api_key)
-        self.model = clean_env_value(model) or "gemini-2.5-flash"
+        self.model = clean_env_value(model) or self.limits_config.model or self.DEFAULT_MODEL
         self.cache_dir = Path(cache_dir)
         self.replay = replay
         self.timeout_s = timeout_s
         self.max_retries = max_retries
+        self.prompt_version = prompt_version
+        self.quota_db_path = Path(quota_db_path) if quota_db_path is not None else DEFAULT_QUOTA_DB_PATH
+        self._sleep_fn = sleep_fn or time.sleep
         self._calls = 0
         self._cache_hits = 0
         self._failures = 0
+        self._last_usage: dict[str, int] = {}
 
-    def _cache_key(self, image_jpeg: bytes, system_prompt: str, user_text: str) -> str:
+    def stats(self) -> dict[str, int]:
+        return {
+            "calls": self._calls,
+            "cache_hits": self._cache_hits,
+            "failures": self._failures,
+        }
+
+    def _frame_cache_key(self, image_jpeg: bytes, prompt_version: Optional[str] = None) -> str:
         h = hashlib.sha256()
         h.update(image_jpeg)
-        h.update(system_prompt.encode("utf-8"))
-        h.update(user_text.encode("utf-8"))
         h.update(self.model.encode("utf-8"))
-        h.update(b"gemini_v1")
+        h.update((prompt_version or self.prompt_version).encode("utf-8"))
         return h.hexdigest()
 
-    def describe(self, image_jpeg: bytes, system_prompt: str, user_text: str) -> VlmResult:
-        """Describe a JPEG image using Google Gemini generateContent REST API."""
-        key = self._cache_key(image_jpeg, system_prompt, user_text)
+    def _read_cached_frame(
+        self,
+        image_jpeg: bytes,
+        prompt_version: Optional[str] = None,
+    ) -> Optional[VlmResult]:
+        key = self._frame_cache_key(image_jpeg, prompt_version=prompt_version)
         cache_file = self.cache_dir / f"{key}.json"
-        if cache_file.exists():
-            try:
-                cached = json.loads(cache_file.read_text(encoding="utf-8"))
-                raw_text = str(cached.get("raw_text", ""))
-                fs, parse_err = _parse_frame_state_json(raw_text)
-                if fs is not None and parse_err is None:
-                    self._cache_hits += 1
-                    return VlmResult(
-                        frame_state=fs,
-                        model_used=str(cached.get("model_used", self.model)),
-                        latency_s=0.0,
-                        from_cache=True,
-                        raw_text=raw_text,
+        if not cache_file.exists():
+            return None
+        try:
+            cached = json.loads(cache_file.read_text(encoding="utf-8"))
+            raw_text = str(cached.get("raw_text", ""))
+            fs, parse_err = _parse_frame_state_json(raw_text)
+            if fs is not None and parse_err is None:
+                self._cache_hits += 1
+                return VlmResult(
+                    frame_state=fs,
+                    model_used=str(cached.get("model_used", self.model)),
+                    latency_s=0.0,
+                    from_cache=True,
+                    raw_text=raw_text,
+                )
+        except Exception:
+            pass
+        return None
+
+    def _write_cached_frame(
+        self,
+        image_jpeg: bytes,
+        raw_text: str,
+        prompt_version: Optional[str] = None,
+    ) -> None:
+        key = self._frame_cache_key(image_jpeg, prompt_version=prompt_version)
+        cache_file = self.cache_dir / f"{key}.json"
+        self.cache_dir.mkdir(parents=True, exist_ok=True)
+        cache_file.write_text(
+            json.dumps(
+                {
+                    "key": key,
+                    "model_used": self.model,
+                    "prompt_version": prompt_version or self.prompt_version,
+                    "raw_text": raw_text,
+                    "created_at": datetime.now(timezone.utc).isoformat(),
+                },
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+
+    def _post_generate(
+        self,
+        system_prompt: str,
+        parts: list[dict[str, Any]],
+        max_output_tokens: int = 4096,
+    ) -> tuple[Optional[str], float, Optional[str]]:
+        """Send one generateContent POST via single in-flight queue with RPM/RPD enforcement."""
+        from droneguard.video.gemini_limits import (
+            _IN_FLIGHT_LOCK,
+            is_daily_429,
+            mark_daily_exhausted,
+            parse_retry_delay_seconds,
+            reserve_daily_slot,
+            wait_for_rpm_slot,
+        )
+
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
+        headers = {
+            "x-goog-api-key": self.api_key,
+            "Content-Type": "application/json",
+        }
+        payload = {
+            "systemInstruction": {"parts": [{"text": system_prompt}]},
+            "contents": [{"role": "user", "parts": parts}],
+            "generationConfig": {
+                "responseMimeType": "application/json",
+                "maxOutputTokens": max_output_tokens,
+            },
+        }
+        max_rpm_retries = max(0, int(getattr(self.limits_config, "max_rpm_retries", 3)))
+        with _IN_FLIGHT_LOCK:
+            for rpm_attempt in range(max_rpm_retries + 1):
+                ok, _ = reserve_daily_slot(self.limits_config, db_path=self.quota_db_path)
+                if not ok:
+                    return None, 0.0, "daily_free_limit_reached"
+                wait_for_rpm_slot(self.limits_config.rpm_limit, sleep_fn=self._sleep_fn)
+
+                self._calls += 1
+                t0 = time.perf_counter()
+                try:
+                    resp = requests.post(
+                        url,
+                        headers=headers,
+                        json=payload,
+                        timeout=self.timeout_s,
                     )
-            except Exception:
-                pass
+                    latency = time.perf_counter() - t0
+                except Exception as exc:
+                    err = str(exc).replace(self.api_key, "***") if self.api_key else str(exc)
+                    return None, time.perf_counter() - t0, err
+
+                if resp.status_code == 429:
+                    if is_daily_429(resp.text):
+                        mark_daily_exhausted(self.limits_config, db_path=self.quota_db_path)
+                        return None, latency, "daily_free_limit_reached"
+                    if rpm_attempt < max_rpm_retries:
+                        delay_s = parse_retry_delay_seconds(resp.headers, resp.text, rpm_attempt + 1)
+                        self._sleep_fn(delay_s)
+                        continue
+                    return None, latency, "rate_limited_429"
+
+                if resp.status_code in {401, 403}:
+                    return None, latency, f"auth_error_{resp.status_code}"
+                if resp.status_code >= 400:
+                    snippet = resp.text[:160].replace(self.api_key, "***") if self.api_key else resp.text[:160]
+                    return None, latency, f"http_{resp.status_code}: {snippet}"
+
+                body = resp.json()
+                usage = body.get("usageMetadata") or {}
+                if isinstance(usage, dict):
+                    self._last_usage = {
+                        "prompt_tokens": int(usage.get("promptTokenCount") or 0),
+                        "candidate_tokens": int(usage.get("candidatesTokenCount") or 0),
+                        "total_tokens": int(usage.get("totalTokenCount") or 0),
+                    }
+                cands = body.get("candidates") or []
+                resp_parts = ((cands[0].get("content") or {}).get("parts") or []) if cands else []
+                raw_text = "".join(str(p.get("text") or "") for p in resp_parts).strip()
+                if not raw_text:
+                    return None, latency, "empty_response"
+                return raw_text, latency, None
+        return None, 0.0, "rate_limited_429"
+
+    def describe_batch(
+        self,
+        frames: list[tuple[str, float, bytes]],
+        system_prompt: str,
+        zones_text: str,
+        *,
+        batch_size: int = 10,
+        prompt_version: Optional[str] = None,
+    ) -> dict[str, VlmResult]:
+        """Describe timestamped frames in batches of up to 10; cache per frame; retry missing/invalid once."""
+        pver = prompt_version or self.prompt_version
+        results: dict[str, VlmResult] = {}
+        uncached: list[tuple[str, float, bytes]] = []
+
+        for fid, t_s, jpeg in frames:
+            cached = self._read_cached_frame(jpeg, prompt_version=pver)
+            if cached is not None:
+                results[fid] = cached
+            else:
+                uncached.append((fid, t_s, jpeg))
+
+        if not uncached:
+            return results
+
+        if self.replay:
+            for fid, _, _ in uncached:
+                self._failures += 1
+                results[fid] = VlmResult(model_used=self.model, error="cache_miss")
+            return results
+
+        if not self.api_key:
+            for fid, _, _ in uncached:
+                self._failures += 1
+                results[fid] = VlmResult(model_used=self.model, error="no_api_key")
+            return results
+
+        chunk_sz = max(1, min(10, int(batch_size)))
+        for start_i in range(0, len(uncached), chunk_sz):
+            chunk = uncached[start_i : start_i + chunk_sz]
+            self._last_batch_err = None
+            missing = self._run_batch_once(chunk, system_prompt, zones_text, pver, results)
+            # If daily free limit was hit, stop immediately, keep partial results, do not retry
+            if any(
+                results.get(fid) is not None and results[fid].error == "daily_free_limit_reached"
+                for fid, _, _ in chunk
+            ):
+                for rem_fid, _, _ in uncached[start_i + chunk_sz :]:
+                    if rem_fid not in results:
+                        self._failures += 1
+                        results[rem_fid] = VlmResult(model_used=self.model, error="daily_free_limit_reached")
+                break
+            # Retry ONLY missing or invalid frames, once
+            if missing and self.max_retries >= 1:
+                still_missing = self._run_batch_once(missing, system_prompt, zones_text, pver, results)
+                err_msg = self._last_batch_err or "missing_or_invalid_frame"
+                for fid, _, _ in still_missing:
+                    if fid not in results:
+                        self._failures += 1
+                        results[fid] = VlmResult(model_used=self.model, error=err_msg)
+            else:
+                err_msg = self._last_batch_err or "missing_or_invalid_frame"
+                for fid, _, _ in missing:
+                    if fid not in results:
+                        self._failures += 1
+                        results[fid] = VlmResult(model_used=self.model, error=err_msg)
+        return results
+
+    def _run_batch_once(
+        self,
+        chunk: list[tuple[str, float, bytes]],
+        system_prompt: str,
+        zones_text: str,
+        prompt_version: str,
+        results: dict[str, VlmResult],
+    ) -> list[tuple[str, float, bytes]]:
+        parts: list[dict[str, Any]] = [
+            {
+                "text": (
+                    f"{zones_text}\n"
+                    f"Frames in this batch ({len(chunk)}): "
+                    + ", ".join(f"{fid} ({t_s:.1f}s)" for fid, t_s, _ in chunk)
+                )
+            }
+        ]
+        for fid, t_s, jpeg in chunk:
+            parts.append({"text": f"Frame {fid} at {t_s:.1f}s:"})
+            parts.append(
+                {
+                    "inline_data": {
+                        "mime_type": "image/jpeg",
+                        "data": base64.b64encode(jpeg).decode("ascii"),
+                    }
+                }
+            )
+
+        raw_text, latency, err = self._post_generate(system_prompt, parts, max_output_tokens=8192)
+        if err is not None or raw_text is None:
+            if err == "daily_free_limit_reached" or (err and (err.startswith("auth_error_") or err.startswith("http_400"))):
+                for fid, _, _ in chunk:
+                    self._failures += 1
+                    results[fid] = VlmResult(model_used=self.model, latency_s=latency, error=err)
+                return []
+            self._last_batch_err = err
+            return list(chunk)
+
+        parsed_map, parse_err = _parse_batch_frame_states_json(raw_text)
+        if parse_err is not None:
+            self._last_batch_err = parse_err
+            return list(chunk)
+
+        missing: list[tuple[str, float, bytes]] = []
+        per_frame_lat = round(latency / max(1, len(chunk)), 4)
+        for fid, t_s, jpeg in chunk:
+            hit = parsed_map.get(fid)
+            if hit is None:
+                missing.append((fid, t_s, jpeg))
+                continue
+            fs, norm_dict = hit
+            frame_raw = json.dumps(norm_dict, ensure_ascii=False)
+            self._write_cached_frame(jpeg, frame_raw, prompt_version=prompt_version)
+            results[fid] = VlmResult(
+                frame_state=fs,
+                model_used=self.model,
+                latency_s=per_frame_lat,
+                from_cache=False,
+                raw_text=frame_raw,
+            )
+        return missing
+
+    def describe(self, image_jpeg: bytes, system_prompt: str, user_text: str) -> VlmResult:
+        """Describe a single JPEG image using Google Gemini generateContent REST API."""
+        cached = self._read_cached_frame(image_jpeg, prompt_version=f"{self.prompt_version}_single")
+        if cached is not None:
+            return cached
         if self.replay:
             self._failures += 1
             return VlmResult(model_used=self.model, error="cache_miss")
@@ -653,146 +987,69 @@ class GeminiVlm:
             self._failures += 1
             return VlmResult(model_used=self.model, error="no_api_key")
 
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
-        b64_jpeg = base64.b64encode(image_jpeg).decode("ascii")
-        payload = {
-            "systemInstruction": {"parts": [{"text": system_prompt}]},
-            "contents": [
-                {
-                    "parts": [
-                        {"text": user_text},
-                        {"inline_data": {"mime_type": "image/jpeg", "data": b64_jpeg}},
-                    ]
+        parts = [
+            {"text": user_text},
+            {
+                "inline_data": {
+                    "mime_type": "image/jpeg",
+                    "data": base64.b64encode(image_jpeg).decode("ascii"),
                 }
-            ],
-            "generationConfig": {
-                "temperature": 0,
-                "responseMimeType": "application/json",
-                "maxOutputTokens": 900,
             },
-        }
-        attempt = 0
-        last_res = VlmResult(model_used=self.model, error="unknown_error")
-        while attempt <= self.max_retries:
-            attempt += 1
-            self._calls += 1
-            t0 = time.perf_counter()
-            try:
-                resp = requests.post(
-                    url,
-                    params={"key": self.api_key},
-                    json=payload,
-                    timeout=self.timeout_s,
-                )
-                latency = time.perf_counter() - t0
-            except Exception as exc:
-                last_res = VlmResult(model_used=self.model, latency_s=time.perf_counter() - t0, error=str(exc))
-                if attempt <= self.max_retries:
-                    time.sleep(1.0)
+        ]
+        last_err = "unknown_error"
+        last_lat = 0.0
+        for attempt in range(self.max_retries + 1):
+            raw_text, latency, err = self._post_generate(system_prompt, parts, max_output_tokens=1200)
+            last_lat = latency
+            if err is not None or raw_text is None:
+                last_err = err or "unknown_error"
+                if (
+                    last_err == "daily_free_limit_reached"
+                    or last_err.startswith("auth_error_")
+                    or last_err.startswith("http_400")
+                ):
+                    break
+                if attempt < self.max_retries:
+                    self._sleep_fn(1.0)
                     continue
-                self._failures += 1
-                return last_res
-
-            if resp.status_code == 429 or resp.status_code >= 500:
-                last_res = VlmResult(model_used=self.model, latency_s=latency, error=f"http_{resp.status_code}")
-                if attempt <= self.max_retries:
-                    time.sleep(1.5)
-                    continue
-                self._failures += 1
-                return last_res
-            if resp.status_code >= 400:
-                self._failures += 1
-                return VlmResult(
-                    model_used=self.model,
-                    latency_s=latency,
-                    error=f"http_{resp.status_code}: {resp.text[:200]}",
-                )
-
-            cands = resp.json().get("candidates") or []
-            parts = ((cands[0].get("content") or {}).get("parts") or []) if cands else []
-            raw_text = "".join(str(p.get("text") or "") for p in parts).strip()
-            if not raw_text:
-                last_res = VlmResult(model_used=self.model, latency_s=latency, error="empty_response")
-                continue
+                break
             fs, parse_err = _parse_frame_state_json(raw_text)
-            if parse_err is not None or fs is None:
-                last_res = VlmResult(
+            if fs is not None and parse_err is None:
+                self._write_cached_frame(image_jpeg, raw_text, prompt_version=f"{self.prompt_version}_single")
+                return VlmResult(
+                    frame_state=fs,
                     model_used=self.model,
                     latency_s=latency,
-                    error=parse_err or "bad_json",
+                    from_cache=False,
                     raw_text=raw_text,
                 )
-                continue
-
-            self.cache_dir.mkdir(parents=True, exist_ok=True)
-            cache_file.write_text(
-                json.dumps(
-                    {
-                        "key": key,
-                        "model_used": self.model,
-                        "raw_text": raw_text,
-                        "created_at": datetime.now(timezone.utc).isoformat(),
-                    },
-                    indent=2,
-                ),
-                encoding="utf-8",
-            )
-            return VlmResult(
-                frame_state=fs,
-                model_used=self.model,
-                latency_s=latency,
-                from_cache=False,
-                raw_text=raw_text,
-            )
+            last_err = parse_err or "bad_json"
+            if attempt >= self.max_retries:
+                break
         self._failures += 1
-        return last_res
-
-
-def florence_available(cache_dir: str | Path = "data/florence_cache") -> tuple[bool, bool]:
-    """Return (torch_and_transformers_installed, has_cached_entries) without importing torch."""
-    import importlib.util
-
-    installed = (
-        importlib.util.find_spec("torch") is not None
-        and importlib.util.find_spec("transformers") is not None
-    )
-    cdir = Path(cache_dir)
-    has_cache = cdir.exists() and any(cdir.glob("*.json"))
-    return installed, has_cache
+        return VlmResult(model_used=self.model, latency_s=last_lat, error=last_err)
 
 
 def create_vlm_client(
     cache_dir: Optional[str | Path] = None,
-    timeout_s: float = 20.0,
+    timeout_s: float = 30.0,
     max_retries: int = 1,
     backend: Optional[str] = None,
     replay: Optional[bool] = None,
     zones_config: Any = None,
 ) -> Any:
-    """Select local FlorenceVlm (default) or cloud OpenRouterVlm/GeminiVlm via VLM_BACKEND."""
-    chosen = clean_env_value(backend or os.environ.get("VLM_BACKEND", "florence")).lower() or "florence"
-    if chosen == "florence":
-        from droneguard.video.florence import FlorenceVlm, load_florence_config
-
-        cfg = load_florence_config()
-        f_cache = cache_dir if cache_dir is not None else cfg.cache_dir
-        installed, has_cache = florence_available(f_cache)
-        use_replay = (not installed and has_cache) if replay is None else replay
-        return FlorenceVlm(
-            config=cfg,
-            cache_dir=f_cache,
-            replay=use_replay,
-            zones_config=zones_config,
-        )
+    """Select GeminiVlm (default) or OpenRouterVlm via VLM_BACKEND."""
+    del zones_config
+    chosen = clean_env_value(backend or os.environ.get("VLM_BACKEND", "gemini")).lower() or "gemini"
 
     cdir = cache_dir if cache_dir is not None else "data/vlm_cache"
     gemini_key = clean_env_value(os.environ.get("GEMINI_API_KEY", ""))
     or_key = clean_env_value(os.environ.get("OPENROUTER_API_KEY", ""))
     provider = clean_env_value(os.environ.get("VLM_PROVIDER", "")).lower()
-    gemini_model = clean_env_value(os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")) or "gemini-2.5-flash"
+    gemini_model = clean_env_value(os.environ.get("GEMINI_MODEL", GeminiVlm.DEFAULT_MODEL)) or GeminiVlm.DEFAULT_MODEL
     or_model = clean_env_value(os.environ.get("OPENROUTER_MODEL", "nvidia/nemotron-3.5-super-vl:free"))
 
-    if chosen == "gemini" or (gemini_key and (provider == "gemini" or not or_key or or_model.startswith("gemini-"))):
+    if chosen == "gemini" or provider == "gemini" or not or_key:
         return GeminiVlm(
             api_key=gemini_key,
             model=gemini_model,

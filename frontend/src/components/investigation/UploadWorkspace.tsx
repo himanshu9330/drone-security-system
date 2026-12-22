@@ -1,21 +1,19 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
-  CheckCircle2,
   ChevronDown,
   ChevronUp,
   FileCode2,
   Film,
-  Loader2,
   RefreshCw,
   Upload,
-  XCircle,
 } from "lucide-react";
 import {
   cancelJob,
+  fetchFrames,
   fetchJobStatus,
   jobEventsUrl,
   uploadScenario,
@@ -25,6 +23,7 @@ import {
 } from "@/lib/api";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
+import { ProcessingPanel } from "@/components/investigation/ProcessingPanel";
 
 interface UploadWorkspaceProps {
   demoMode?: boolean;
@@ -95,23 +94,17 @@ function probeVideoDuration(file: File): Promise<number | null> {
   });
 }
 
-function stageStepIndex(stage: string, isUploading: boolean): number {
-  if (isUploading) return 0;
-  const s = stage.toLowerCase();
-  if (s.includes("done") || s.includes("complete")) return 4;
-  if (s.includes("applying rules") || s.includes("building report")) return 3;
-  if (s.includes("analysing") || s.includes("analyzing")) return 2;
-  if (s.includes("sampling") || s.includes("extracting")) return 1;
-  return 0;
+function isQuotaErrorMessage(msg: string | null): boolean {
+  if (!msg) return false;
+  const s = msg.toLowerCase();
+  return (
+    s.includes("daily free limit") ||
+    s.includes("quota") ||
+    s.includes("rate limit") ||
+    s.includes("resource_exhausted") ||
+    s.includes("429")
+  );
 }
-
-const STAGE_LABELS = [
-  "Uploading",
-  "Sampling frames",
-  "Analysing",
-  "Applying rules",
-  "Done",
-];
 
 export function UploadWorkspace({
   demoMode = false,
@@ -122,9 +115,8 @@ export function UploadWorkspace({
   const { pushToast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const florenceUnavailable = Boolean(
-    health && health.vision_backend === "florence" && !health.ai_enabled
-  );
+  const dailyLimitReached = Boolean(health?.daily_limit_reached);
+  const visionUnavailable = Boolean(health && !health.ai_enabled);
 
   const [dragOver, setDragOver] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -143,7 +135,7 @@ export function UploadWorkspace({
   const [scenarioText, setScenarioText] = useState("");
   const [scenarioSessionId, setScenarioSessionId] = useState("");
 
-  const effectiveMode: "auto" | "basic" = florenceUnavailable ? "basic" : modeChoice;
+  const effectiveMode: "auto" | "basic" = visionUnavailable ? "basic" : modeChoice;
 
   // Recover in-progress job across page refresh
   useEffect(() => {
@@ -211,37 +203,65 @@ export function UploadWorkspace({
 
   useEffect(() => {
     if (!activeJob) return;
+    let disposed = false;
+    let pollTimer: ReturnType<typeof setTimeout> | null = null;
     const es = new EventSource(jobEventsUrl(activeJob.jobId), {
       withCredentials: true,
     });
 
+    const handlePayload = (data: JobEventPayload) => {
+      if (disposed) return;
+      setJobEvent(data);
+      if (data.status === "done") {
+        es.close();
+        writeStoredJob(null);
+        queryClient.invalidateQueries({ queryKey: ["sessions"] });
+        pushToast(
+          data.stage?.toLowerCase().includes("daily free limit")
+            ? "Analysis finished (partial results — daily limit reached)"
+            : "Analysis complete",
+          data.stage?.toLowerCase().includes("daily free limit") ? "info" : "success"
+        );
+        const finishedSid = data.session_id || activeJob.sessionId;
+        setActiveJob(null);
+        setJobEvent(null);
+        setSelectedFile(null);
+        setCustomSessionId("");
+        onSessionReady(finishedSid);
+      } else if (data.status === "error") {
+        es.close();
+        writeStoredJob(null);
+        setErrorMsg(data.error_message || "Video processing failed.");
+        setActiveJob(null);
+      } else if (data.status === "cancelled") {
+        es.close();
+        writeStoredJob(null);
+        setActiveJob(null);
+        setJobEvent(null);
+        pushToast("Analysis cancelled", "info");
+      }
+    };
+
+    const pollStatusFallback = () => {
+      if (disposed) return;
+      fetchJobStatus(activeJob.jobId)
+        .then((status) => {
+          if (disposed) return;
+          handlePayload(status);
+          if (status.status !== "done" && status.status !== "error" && status.status !== "cancelled") {
+            pollTimer = setTimeout(pollStatusFallback, 1500);
+          }
+        })
+        .catch(() => {
+          if (disposed) return;
+          setErrorMsg("Lost connection to job progress stream.");
+          setActiveJob(null);
+        });
+    };
+
     es.onmessage = (ev) => {
       try {
-        const data = JSON.parse(ev.data) as JobEventPayload;
-        setJobEvent(data);
-        if (data.status === "done") {
-          es.close();
-          writeStoredJob(null);
-          queryClient.invalidateQueries({ queryKey: ["sessions"] });
-          pushToast("Analysis complete", "success");
-          const finishedSid = data.session_id || activeJob.sessionId;
-          setActiveJob(null);
-          setJobEvent(null);
-          setSelectedFile(null);
-          setCustomSessionId("");
-          onSessionReady(finishedSid);
-        } else if (data.status === "error") {
-          es.close();
-          writeStoredJob(null);
-          setErrorMsg(data.error_message || "Video processing failed.");
-          setActiveJob(null);
-        } else if (data.status === "cancelled") {
-          es.close();
-          writeStoredJob(null);
-          setActiveJob(null);
-          setJobEvent(null);
-          pushToast("Analysis cancelled", "info");
-        }
+        handlePayload(JSON.parse(ev.data) as JobEventPayload);
       } catch {
         // ignore malformed chunk
       }
@@ -249,11 +269,12 @@ export function UploadWorkspace({
 
     es.onerror = () => {
       es.close();
-      setErrorMsg("Lost connection to job progress stream.");
-      setActiveJob(null);
+      pollStatusFallback();
     };
 
     return () => {
+      disposed = true;
+      if (pollTimer) clearTimeout(pollTimer);
       es.close();
     };
   }, [activeJob, onSessionReady, pushToast, queryClient]);
@@ -310,13 +331,14 @@ export function UploadWorkspace({
   const isUploading = videoMutation.isPending && !activeJob;
   const isRunning = Boolean(activeJob) || videoMutation.isPending;
   const framesDone = jobEvent?.frames_done ?? 0;
-  const totalFrames = jobEvent?.total_frames ?? 0;
-  const pct =
-    totalFrames > 0 ? Math.min(100, Math.round((framesDone / totalFrames) * 100)) : 0;
-  const stageText = isUploading
-    ? "Uploading video..."
-    : jobEvent?.stage || "Sampling frames";
-  const currentStep = stageStepIndex(stageText, isUploading);
+  const quotaError = isQuotaErrorMessage(errorMsg);
+
+  const arrivedFramesQuery = useQuery({
+    queryKey: ["job-frames", activeJob?.sessionId, framesDone],
+    queryFn: () => fetchFrames(activeJob!.sessionId),
+    enabled: Boolean(activeJob?.sessionId) && framesDone > 0,
+    staleTime: 0,
+  });
 
   return (
     <div className="space-y-4">
@@ -329,11 +351,28 @@ export function UploadWorkspace({
         </div>
       )}
 
-      {!demoMode && florenceUnavailable && (
+      {!demoMode && dailyLimitReached && (
+        <div
+          role="alert"
+          data-testid="quota-error-banner"
+          className="flex flex-col gap-2 rounded-lg border border-critical/50 bg-critical/10 px-4 py-3 text-xs text-text"
+        >
+          <div className="flex items-center gap-2 font-semibold text-critical">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            <span>Daily free limit reached</span>
+          </div>
+          <p className="text-muted">
+            {health?.requests_used_today ?? 0} of {health?.rpd_limit ?? 1000} daily requests used; resets at midnight Pacific. Switch to{" "}
+            <strong className="text-text">Quick (Basic heuristics)</strong> to process without AI vision.
+          </p>
+        </div>
+      )}
+
+      {!demoMode && !dailyLimitReached && visionUnavailable && (
         <div className="flex items-center gap-2.5 rounded-lg border border-medium/40 bg-medium/10 px-4 py-3 text-xs text-text-primary">
           <AlertTriangle className="h-4 w-4 shrink-0 text-medium" />
           <span>
-            <strong>Florence-2 is unavailable</strong> on this machine. Live uploads will run{" "}
+            <strong>Gemini API key not configured</strong>. Live uploads will run{" "}
             <strong>Quick (Basic)</strong> motion heuristics only — not AI vision.
           </span>
         </div>
@@ -342,26 +381,55 @@ export function UploadWorkspace({
       {errorMsg && (
         <div
           role="alert"
-          className="flex items-start justify-between gap-3 rounded-lg border border-critical/40 bg-critical/10 p-3.5 text-xs"
+          data-testid={quotaError ? "quota-error-banner" : "upload-error-banner"}
+          className="flex flex-col gap-2.5 rounded-lg border border-critical/50 bg-critical/10 p-3.5 text-xs"
         >
-          <div className="flex items-start gap-2 text-critical">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span className="text-text-primary">{errorMsg}</span>
-          </div>
-          <div className="flex items-center gap-1.5 shrink-0">
-            {selectedFile && !isRunning && !demoMode && (
-              <Button
-                variant="secondary"
-                size="sm"
-                icon={<RefreshCw className="h-3 w-3" />}
-                onClick={() => videoMutation.mutate()}
-              >
-                Retry
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start gap-2">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-critical" />
+              <div className="space-y-1">
+                {quotaError && (
+                  <p className="font-semibold text-critical">
+                    {errorMsg.toLowerCase().includes("daily")
+                      ? "Daily free limit reached"
+                      : "Gemini API quota / rate limit reached"}
+                  </p>
+                )}
+                <p className="text-text">{errorMsg}</p>
+                {quotaError && (
+                  <p className="text-muted">
+                    Daily free quota resets at midnight Pacific. You can retry after a brief pause or run Quick (Basic heuristics).
+                  </p>
+                )}
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {quotaError && effectiveMode !== "basic" && !isRunning && !demoMode && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    setModeChoice("basic");
+                    setErrorMsg(null);
+                  }}
+                >
+                  Use Quick mode
+                </Button>
+              )}
+              {selectedFile && !isRunning && !demoMode && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={<RefreshCw className="h-3 w-3" />}
+                  onClick={() => videoMutation.mutate()}
+                >
+                  Retry
+                </Button>
+              )}
+              <Button variant="ghost" size="sm" onClick={() => setErrorMsg(null)}>
+                Clear
               </Button>
-            )}
-            <Button variant="ghost" size="sm" onClick={() => setErrorMsg(null)}>
-              Clear
-            </Button>
+            </div>
           </div>
         </div>
       )}
@@ -369,83 +437,21 @@ export function UploadWorkspace({
       {/* Primary Drag & Drop Card */}
       <div className="rounded-xl border border-line bg-panel p-5 sm:p-6 space-y-5">
         {isRunning ? (
-          <div className="space-y-4 rounded-lg border border-line bg-ink/60 p-5">
-            {/* Stage indicators */}
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-              {STAGE_LABELS.map((lbl, idx) => {
-                const done = idx < currentStep;
-                const active = idx === currentStep;
-                return (
-                  <div
-                    key={lbl}
-                    className={`inline-flex items-center gap-1 font-medium ${
-                      active
-                        ? "text-sodium"
-                        : done
-                        ? "text-ok"
-                        : "text-text-muted"
-                    }`}
-                  >
-                    {done ? (
-                      <CheckCircle2 className="h-3 w-3" />
-                    ) : active ? (
-                      <Loader2 className="h-3 w-3 animate-spin" />
-                    ) : (
-                      <span className="h-1.5 w-1.5 rounded-full bg-line" />
-                    )}
-                    <span>{lbl}</span>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="flex items-center justify-between text-sm">
-              <div className="flex items-center gap-2 font-medium text-text-primary">
-                <Loader2 className="h-4 w-4 animate-spin text-sodium" />
-                <span>{stageText}</span>
-              </div>
-              <span className="font-mono text-xs text-text-muted tabular-nums">
-                {jobEvent ? `${jobEvent.elapsed_s.toFixed(1)} s` : "0.0 s"}
-              </span>
-            </div>
-
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-elevated">
-              <div
-                style={{ width: `${isUploading ? 10 : pct}%` }}
-                className="h-full rounded-full bg-sodium transition-all duration-300"
-              />
-            </div>
-
-            <div className="flex items-center justify-between text-xs text-text-muted">
-              <span className="font-mono tabular-nums">
-                {isUploading
-                  ? "Transferring video..."
-                  : totalFrames > 0
-                  ? `Frame ${framesDone} of ${totalFrames} (${pct}%)`
-                  : "Preparing frames..."}
-              </span>
-              {activeJob?.fromCache && (
-                <span className="text-ok">Matched file hash cache</span>
-              )}
-            </div>
-
-            {activeJob && (
-              <div className="flex justify-end pt-1">
-                <Button
-                  variant="danger"
-                  size="sm"
-                  icon={<XCircle className="h-3.5 w-3.5" />}
-                  disabled={cancelMutation.isPending}
-                  onClick={() => cancelMutation.mutate()}
-                >
-                  Cancel
-                </Button>
-              </div>
-            )}
-          </div>
+          <ProcessingPanel
+            sessionId={activeJob?.sessionId ?? ""}
+            fromCache={Boolean(activeJob?.fromCache)}
+            isUploading={isUploading}
+            jobEvent={jobEvent}
+            arrivedFrames={arrivedFramesQuery.data ?? []}
+            isCancelling={cancelMutation.isPending}
+            canCancel={Boolean(activeJob)}
+            onCancel={() => cancelMutation.mutate()}
+          />
         ) : (
           <>
             <div
+              data-testid="upload-dropzone"
+              data-drag-over={dragOver ? "true" : "false"}
               onDragOver={(e) => {
                 if (demoMode) return;
                 e.preventDefault();
@@ -461,14 +467,25 @@ export function UploadWorkspace({
               onClick={() => {
                 if (!demoMode) fileInputRef.current?.click();
               }}
-              className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-10 text-center transition-colors ${
+              className={`relative overflow-hidden flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-12 sm:py-16 text-center transition-colors ${
                 demoMode
-                  ? "cursor-not-allowed border-line/60 bg-ink/30 opacity-60"
+                  ? "cursor-not-allowed border-line/60 bg-bg/40 opacity-60"
                   : dragOver
-                  ? "cursor-pointer border-sodium bg-sodium/10"
-                  : "cursor-pointer border-line bg-ink/50 hover:border-sodium/60"
+                  ? "cursor-pointer border-accent bg-accent/10"
+                  : "cursor-pointer border-line bg-bg/60 hover:border-accent/60"
               }`}
             >
+              {dragOver && (
+                <div
+                  aria-hidden="true"
+                  data-testid="upload-scan-line"
+                  className="pointer-events-none absolute inset-0 overflow-hidden"
+                >
+                  <div className="h-full w-full animate-scan-line">
+                    <div className="h-[2px] w-full bg-accent shadow-[0_0_12px_2px_rgba(77,232,244,0.75)]" />
+                  </div>
+                </div>
+              )}
               <input
                 ref={fileInputRef}
                 type="file"
@@ -477,39 +494,52 @@ export function UploadWorkspace({
                 className="hidden"
                 onChange={(e) => void validateAndSetFile(e.target.files?.[0] ?? null)}
               />
-              <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-sodium/30 bg-sodium/10 text-sodium">
+              <span className="pointer-events-none mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-accent/30 bg-accent/10 text-accent">
                 <Film className="h-6 w-6" />
               </span>
               {selectedFile ? (
-                <div className="space-y-1">
-                  <p className="text-base font-medium text-text-primary">
+                <div className="pointer-events-none space-y-1">
+                  <p className="text-base font-medium text-text">
                     {selectedFile.name}
                   </p>
-                  <p className="font-mono text-xs text-text-muted tabular-nums">
+                  <p className="font-mono text-xs text-muted tabular-nums">
                     {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB · Click or drop to replace
                   </p>
                 </div>
               ) : (
-                <div className="space-y-1">
-                  <p className="text-base font-medium text-text-primary">
+                <div className="pointer-events-none space-y-1">
+                  <p className="text-base font-medium text-text">
                     {demoMode
                       ? "Video upload disabled in hosted demo"
                       : "Drop video clip here or click to browse"}
                   </p>
-                  <p className="text-xs text-text-muted">
+                  <p className="text-xs text-muted">
                     MP4, MOV, or AVI · max 60 s · max 50 MB
                   </p>
                 </div>
               )}
             </div>
 
+            {!demoMode && (
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
+                <span>
+                  Frames are sent to Google (Gemini API) — avoid sensitive footage on the free tier.
+                </span>
+                {health && !dailyLimitReached && !visionUnavailable && (
+                  <span className="font-mono tabular-nums">
+                    Quota: {health.requests_remaining_today ?? health.rpd_limit ?? 1000}/{health.rpd_limit ?? 1000} today
+                  </span>
+                )}
+              </div>
+            )}
+
             <div className="grid gap-3 sm:grid-cols-2">
               <button
                 type="button"
-                disabled={demoMode || florenceUnavailable}
+                disabled={demoMode || visionUnavailable}
                 onClick={() => setModeChoice("auto")}
                 className={`rounded-lg border p-3 text-left text-xs transition-colors ${
-                  florenceUnavailable
+                  visionUnavailable
                     ? "cursor-not-allowed border-line/60 bg-ink/30 text-text-muted opacity-60"
                     : effectiveMode === "auto"
                     ? "border-sodium bg-sodium/10 text-text-primary"
@@ -517,12 +547,14 @@ export function UploadWorkspace({
                 }`}
               >
                 <div className="font-semibold text-text-primary">
-                  Detailed (AI Vision){florenceUnavailable ? " · Unavailable" : ""}
+                  Detailed (AI Vision){visionUnavailable ? " · Unavailable" : ""}
                 </div>
                 <div className="mt-0.5 text-[11px] text-text-muted">
-                  {florenceUnavailable
-                    ? "Florence-2 model not installed/cached"
-                    : "Local Florence-2 object & scene attributes"}
+                  {dailyLimitReached
+                    ? "Daily free limit reached"
+                    : visionUnavailable
+                    ? "Gemini API key not configured"
+                    : "Gemini Vision batch analysis (10 frames/request)"}
                 </div>
               </button>
               <button

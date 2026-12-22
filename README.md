@@ -1,8 +1,8 @@
 # DroneGuard
 
-**DroneGuard** is a prototype Drone Security Analyst Agent for fixed-property monitoring. It ingests simulated drone telemetry alongside either text-described frames or real video frames perceived locally by **Florence-2-base** (`florence-community/Florence-2-base`), indexes every frame into SQLite + FTS5, tracks entities deterministically in Python, and raises alerts strictly from YAML-configured rules.
+**DroneGuard** is a prototype Drone Security Analyst Agent for fixed-property monitoring. It ingests simulated drone telemetry alongside either text-described frames or real video frames perceived by the **Google Gemini API** (`gemini-3.5-flash-lite`), indexes every frame into SQLite + FTS5, tracks entities deterministically in Python, and raises alerts strictly from YAML-configured rules.
 
-**Design in one line:** Florence-2 perceives (fixed tasks per frame) -> Python derives attributes & tracks over time -> Rules decide (alerts + recommendations) -> SQLite FTS5 stores (frame-by-frame index).
+**Design in one line:** Gemini perceives (up to 10 timestamped frames per request) -> Python tracks & merges over time -> Rules decide (alerts + recommendations) -> SQLite FTS5 stores (frame-by-frame index).
 
 ## Architecture
 
@@ -12,11 +12,11 @@
 +--------------------+     +--------------------------+   | |   EventEngine       |
                                                           +-> (events.py)         |
 +--------------------+     +--------------------------+   | |   RuleEngine        |
-| Video (.mp4)       | --> | frames.py -> florence.py | --+ |   (rules.py)        |
-| + telemetry_sim.py |     | (Florence-2-base+cache)  |     +----------+----------+
-+--------------------+     | -> florence_parse.py     |                |
-                           | -> mapper.py             |                v
-                           +--------------------------+     +---------------------+
+| Video (.mp4/.mov)  | --> | frames.py -> vlm.py      | --+ |   (rules.py)        |
+| + telemetry_sim.py |     | (Gemini batch + cache)   |     +----------+----------+
++--------------------+     | -> mapper.py             |                |
+                           +--------------------------+                v
+                                                            +---------------------+
                                                             | SQLite + FTS5       |
 +--------------------+     +--------------------------+     | (db.py / pipeline)  |
 | Next.js Frontend   | <-- | FastAPI Backend          | <-- +---------------------+
@@ -24,56 +24,52 @@
 +--------------------+     +--------------------------+
 ```
 
-- **Local Florence-2 Perception (`droneguard/video/florence.py`, `florence_parse.py`, `config/florence.yaml`, `config/florence_vocab.yaml`)**: Runs `<OD>` and `<MORE_DETAILED_CAPTION>` on every frame, triggering `<DENSE_REGION_CAPTION>` and `<OPEN_VOCABULARY_DETECTION>` only when a person or hazard/tool keyword appears. Disk cache (`data/florence_cache/`) stores raw task outputs so `--replay` runs offline without `torch`.
-- **Deterministic Core (`events.py`, `rules.py`, `pipeline.py`, `db.py`, `queries.py`)**: IoU box linking across frames, entity merging, deterministic rule evaluation (`vehicle_tampering`, `night_person`, `loitering`, `restricted_zone`, `fire_smoke_hazard`, `low_battery`, `altitude_violation`, `repeated_vehicle_entry`), and SQLite + FTS5 indexing.
-- **Grounded Q&A & Summary (`droneguard/agent/`, `summary.py`, `chat_store.py`)**: Deterministic intent routing + SQLite queries + persistent per-session chat & facts in `data/chat.db`. Cloud LLM rephrasing is off by default.
-- **FastAPI Backend (`backend/`)**: Exposes `/health`, `/sessions`, `/sessions/{id}/*`, `/frames/{session}/{frame}/image`, `/alerts/{id}/ack`, `/uploads/video`, `/jobs/{id}/events` (SSE), `/uploads/scenario`, `/sessions/{id}/ask`, and chat/fact endpoints.
-- **Next.js Frontend (`frontend/`)**: Night-guard investigation desk with interactive incident timeline, SVG bounding-box frame viewer, keyboard navigation (`←` `→` `Space`), activity log, simulated telemetry charts, grounded Ask drawer, and drag-and-drop upload.
+- **Quota-Friendly Gemini Vision (`droneguard/video/vlm.py`, `gemini_limits.py`, `config/gemini.yaml`)**: Samples 1 frame every 2 s (max 20 frames, resized to 768 px, skipping near-identical frames), sends up to 10 timestamped frames in ONE request (at most 2 requests for a 20-frame clip), caches every frame individually on disk (`data/vlm_cache/`), enforces RPM/RPD limits (resetting at midnight Pacific), and retries only missing/invalid frames once.
+- **Deterministic Core (`events.py`, `rules.py`, `pipeline.py`, `db.py`, `queries.py`)**: Entity merging, deterministic rule evaluation (`vehicle_tampering`, `night_person`, `loitering`, `restricted_zone`, `fire_smoke_hazard`, `low_battery`, `altitude_violation`, `repeated_vehicle_entry`), and SQLite + FTS5 indexing.
+- **Grounded Q&A & Summary (`droneguard/agent/`, `summary.py`, `chat_store.py`)**: Deterministic intent routing + SQLite queries + persistent per-visitor chat & facts in `data/chat.db`. Cloud LLM chat/summary rephrasing is off.
+- **FastAPI Backend (`backend/`) & Next.js Frontend (`frontend/`)**: Anonymous `HttpOnly` cookie per visitor (`dg_visitor_id`), clean start screen (`/`), visitor history (`/analyses`), investigation desk (`/analyses/[id]`), and prebuilt sample (`/analyses/video_footage1`, served with 0 API calls).
 
 ## Setup
 
-### 1. Backend & Core (lightweight, no `torch`)
+### 1. Backend & Core
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
 
-### 2. Local Video Perception with Florence-2-base (optional for live video)
-```powershell
-pip install -r requirements-florence.txt
+Copy `.env.example` to `.env` and add your free-tier `GEMINI_API_KEY`:
+```env
+VLM_PROVIDER=gemini
+GEMINI_API_KEY=your_key_here
+GEMINI_MODEL=gemini-3.5-flash-lite
 ```
-Set `VLM_BACKEND=florence` (default). Cloud backends (`openrouter`, `gemini`) remain selectable via `VLM_BACKEND` if needed.
+Set your real free-tier RPM/RPD values from Google AI Studio in `config/gemini.yaml` (or `GEMINI_RPM` / `GEMINI_RPD` in `.env`).
 
-### 3. Frontend
+### 2. Frontend
 ```powershell
 cd frontend
 npm ci
+npm run build
 ```
 
 ## Running Locally
 
-Start both the FastAPI backend (port `8000`) and the Next.js frontend (port `3000`) with one command:
+Start both the FastAPI backend (port `8000`) and the Next.js production frontend (port `3000`) with one command:
 
 ```powershell
-python scripts/dev.py
+python scripts/dev.py --prod
 ```
 
-Open `http://localhost:3000` (or `http://localhost:3000/styleguide` for the design system). See [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) for the 2-minute walkthrough.
+Open `http://localhost:3000`. See [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) for the 2-minute walkthrough.
 
-## Deployment (Vercel Hosted Demo)
-
-- Deploy `frontend/` on **Vercel** with:
-  - `NEXT_PUBLIC_API_URL` pointing to a hosted read-only FastAPI instance serving `data/demo.db` + `data/frames/`
-  - `NEXT_PUBLIC_DEMO_MODE=true` so the **Upload** button is disabled and clearly labelled `Upload (local only)` (local Florence-2 perception requires a machine capable of holding the model).
-
-## Rebuilding `data/demo.db` & Running Tests
+## Verifying Gemini & Running Tests
 
 ```powershell
-# Rebuild demo.db from replay cache (offline) or pass --live with original videos
-python scripts/build_demo_db.py
+# Manual 3-frame Gemini check (sends 1 request with 3 saved frames; prints output, time, tokens)
+python scripts/gemini_check.py
 
-# Backend + core tests (uses fake backends; requires no torch or network)
+# Backend + core tests (uses fake clients; 0 real API calls)
 pytest -q
 python tests/eval_questions.py
 
@@ -84,8 +80,15 @@ npm run build
 npx playwright test
 ```
 
+## Deployment (Vercel Hosted Demo)
+
+- Deploy `frontend/` on **Vercel** with:
+  - `NEXT_PUBLIC_API_URL` pointing to a hosted read-only FastAPI instance serving `data/demo.db` + `data/frames/`
+  - `NEXT_PUBLIC_DEMO_MODE=true` so video upload is disabled and clearly labelled `Upload (local only)`.
+- On public deployments with live uploads enabled, configure `DRONEGUARD_VISITOR_DAILY_UPLOADS` (default `5`), `DRONEGUARD_RATE_LIMIT_PER_MIN` (default `30`), and `DRONEGUARD_UPLOAD_TTL_HOURS` (default `24`) so one visitor cannot exhaust your daily quota.
+
 ## Known Limitations
-- **CPU latency**: `Florence-2-base` on CPU (`float32`, `num_beams=3`) averages ~46 s/frame on triggered frames; CUDA `float16` is used automatically when a GPU is available.
-- **Open-vocabulary false positives**: `<OPEN_VOCABULARY_DETECTION>` returns a box for every queried target; `florence_parse.py` filters full-frame boxes and requires caption/OD corroboration, and `fire_smoke_hazard` requires 2-of-3 signals (though night concrete + shadow OVD can still trigger false smoke flags without caption gating).
+- **Free-tier rate limits & privacy**: Frames are sent to Google's Gemini API (`x-goog-api-key` header). Do not upload sensitive or private footage on the free tier. Requests per minute (RPM) and per day (RPD) are limited; per-day 429s stop immediately and keep partial results.
+- **Temporal gaps**: Sampling 1 frame every 2 s (max 20) and skipping near-identical frames can leave unanalysed gaps, which are shown explicitly on the timeline.
 - **Simulated clock & telemetry**: Drone GPS, battery, altitude, and timestamps are simulated (`telemetry_sim.py`).
-- **Appearance/box matching is not identity**: Cross-frame IoU linking and clothing descriptors are appearance-based, not biometric identity.
+- **Appearance matching is not identity**: Cross-frame matching and clothing descriptors are appearance-based, not biometric identity.

@@ -60,7 +60,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--zones", default="data/zones_footage1.yaml", help="Path to zones YAML")
     parser.add_argument("--rules", default="config/rules_video.yaml", help="Path to rules override YAML")
     parser.add_argument("--model", default=None, help="VLM model override")
-    parser.add_argument("--backend", default=None, help="VLM backend: florence (default), openrouter, or gemini")
+    parser.add_argument("--backend", default=None, help="VLM backend: gemini (default) or openrouter")
     parser.add_argument("--replay", action="store_true", help="Replay from cache only (no network)")
     parser.add_argument("--battery-start", type=float, default=95.0, help="Simulated starting battery %")
     parser.add_argument("--battery-drain-per-min", type=float, default=1.0, help="Simulated battery drain %/min")
@@ -109,14 +109,12 @@ def run_video(
         backend_arg = getattr(args, "backend", None)
         if backend_arg is None and args.replay and Path(cache_dir).name == "vlm_cache":
             backend_arg = "openrouter"
-        chosen_backend = clean_env_value(backend_arg or os.environ.get("VLM_BACKEND", "florence")).lower() or "florence"
-        if chosen_backend == "florence":
-            eff_cache = "data/florence_cache" if str(cache_dir) == "data/vlm_cache" else cache_dir
+        chosen_backend = clean_env_value(backend_arg or os.environ.get("VLM_BACKEND", "gemini")).lower() or "gemini"
+        if chosen_backend == "gemini":
             vlm = create_vlm_client(
-                cache_dir=eff_cache,
-                backend="florence",
+                cache_dir=cache_dir,
+                backend="gemini",
                 replay=args.replay,
-                zones_config=zones_cfg,
             )
         else:
             api_key = clean_env_value(os.environ.get("OPENROUTER_API_KEY", ""))

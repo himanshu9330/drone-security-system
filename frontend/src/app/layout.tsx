@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
-import { Barlow_Semi_Condensed, JetBrains_Mono, Public_Sans } from "next/font/google";
+import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
 
-const barlow = Barlow_Semi_Condensed({
-  variable: "--font-barlow-semi",
+const spaceGrotesk = Space_Grotesk({
+  variable: "--font-space-grotesk",
   subsets: ["latin"],
   weight: ["500", "600", "700"],
 });
 
-const publicSans = Public_Sans({
-  variable: "--font-public-sans",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
 });
@@ -22,18 +22,17 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "DroneGuard — Security Investigation Desk",
-  description: "Drone security video analyst powered by local Florence-2 and deterministic rules.",
+  title: "DroneGuard — Security Surveillance Console",
+  description: "Drone security video analyst powered by Gemini Vision and deterministic rules.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      data-theme="dark"
-      className={`${barlow.variable} ${publicSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${spaceGrotesk.variable} ${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-ink text-text flex flex-col">
+      <body className="min-h-full bg-bg text-text flex flex-col">
         <Providers>{children}</Providers>
       </body>
     </html>

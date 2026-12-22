@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Check, CheckCircle2, MapPin, ShieldAlert, Box } from "lucide-react";
+import { motion } from "motion/react";
+import { Check, CheckCircle2, ChevronDown, ChevronRight, MapPin, ShieldAlert, Box } from "lucide-react";
 import type { AlertItem, DetectionItem } from "@/lib/api";
 import { cleanZoneLabel, formatClock } from "@/lib/api";
 import { Button } from "@/components/ui/Button";
@@ -35,11 +36,37 @@ export function RightRail({
   const [tab, setTab] = useState("alerts");
   const [sevFilter, setSevFilter] = useState<(typeof SEV_FILTERS)[number]>("all");
   const [objectScope, setObjectScope] = useState<"frame" | "session">("frame");
+  const [selectedAlertId, setSelectedAlertId] = useState<string | null>(null);
 
   const filteredAlerts = useMemo(() => {
-    if (sevFilter === "all") return alerts;
-    return alerts.filter((a) => a.severity.toLowerCase() === sevFilter);
+    const base =
+      sevFilter === "all"
+        ? alerts
+        : alerts.filter((a) => a.severity.toLowerCase() === sevFilter);
+    return [...base].sort((a, b) => a.ts.localeCompare(b.ts));
   }, [alerts, sevFilter]);
+
+  const activeAlertId = useMemo(() => {
+    if (filteredAlerts.length === 0) return null;
+    if (selectedAlertId && filteredAlerts.some((a) => a.alert_id === selectedAlertId)) {
+      return selectedAlertId;
+    }
+    return filteredAlerts[0].alert_id;
+  }, [filteredAlerts, selectedAlertId]);
+
+  const groupedAlerts = useMemo(() => {
+    const groups: Array<{ timeLabel: string; items: AlertItem[] }> = [];
+    for (const al of filteredAlerts) {
+      const timeLabel = formatClock(al.ts);
+      const last = groups[groups.length - 1];
+      if (last && last.timeLabel === timeLabel) {
+        last.items.push(al);
+      } else {
+        groups.push({ timeLabel, items: [al] });
+      }
+    }
+    return groups;
+  }, [filteredAlerts]);
 
   const visibleDetections = useMemo(() => {
     if (objectScope === "session") return detections;
@@ -53,7 +80,7 @@ export function RightRail({
   }, [detections, currentFrameId]);
 
   return (
-    <aside className="flex flex-col rounded-lg border border-line bg-panel overflow-hidden">
+    <aside className="flex flex-col rounded-lg border border-line bg-surface overflow-hidden">
       <div className="border-b border-line px-3 py-2">
         <Tabs
           activeId={tab}
@@ -65,7 +92,7 @@ export function RightRail({
         />
       </div>
 
-      <div className="flex-1 overflow-y-auto p-3 space-y-3 max-h-[520px]">
+      <div className="flex-1 overflow-y-auto p-3 space-y-3 max-h-[540px]">
         {tab === "alerts" ? (
           <>
             <div className="flex flex-wrap gap-1.5">
@@ -76,8 +103,8 @@ export function RightRail({
                   onClick={() => setSevFilter(sev)}
                   className={`rounded-full px-2.5 py-0.5 text-xs font-medium capitalize transition-colors ${
                     sevFilter === sev
-                      ? "bg-sodium text-ink"
-                      : "border border-line bg-elevated/50 text-text-muted hover:text-text-primary"
+                      ? "bg-accent text-accent-ink font-semibold"
+                      : "border border-line bg-raised/60 text-muted hover:text-text"
                   }`}
                 >
                   {sev}
@@ -85,7 +112,7 @@ export function RightRail({
               ))}
             </div>
 
-            {filteredAlerts.length === 0 ? (
+            {groupedAlerts.length === 0 ? (
               <EmptyState
                 icon={<ShieldAlert className="h-5 w-5" />}
                 title="No alerts match"
@@ -96,92 +123,176 @@ export function RightRail({
                 }
               />
             ) : (
-              <div className="space-y-2.5">
-                {filteredAlerts.map((al) => {
-                  const isBusy = ackPendingId === al.alert_id;
-                  return (
-                    <div
-                      key={al.alert_id}
-                      className={`rounded-md border p-3 space-y-2 transition-colors ${
-                        al.acknowledged
-                          ? "border-line/60 bg-ink/40 opacity-75"
-                          : "border-line bg-elevated/40"
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <SeverityBadge severity={al.severity} />
-                        <span className="font-mono text-xs text-text-muted tabular-nums">
-                          {formatClock(al.ts)}
-                        </span>
-                      </div>
-
-                      <p className="text-sm font-medium text-text-primary leading-snug">
-                        {al.message}
-                      </p>
-
-                      {al.recommendation && (
-                        <p className="text-xs text-text-muted leading-relaxed">
-                          {al.recommendation}
-                        </p>
-                      )}
-
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                        <div className="flex flex-wrap items-center gap-1">
-                          {al.zone && al.zone.toLowerCase() !== "unknown" && (
-                            <span className="inline-flex items-center gap-1 rounded bg-ink px-1.5 py-0.5 text-[11px] text-text-muted border border-line">
-                              <MapPin className="h-2.5 w-2.5" />
-                              {cleanZoneLabel(al.zone)}
-                            </span>
-                          )}
-                          {(al.frame_ids ?? []).map((fid) => (
-                            <button
-                              key={fid}
-                              type="button"
-                              onClick={() => onJumpToFrame(fid)}
-                              className={`rounded px-1.5 py-0.5 font-mono text-[11px] font-medium transition-colors ${
-                                fid === currentFrameId
-                                  ? "bg-sodium text-ink"
-                                  : "border border-line bg-ink text-sodium hover:border-sodium"
-                              }`}
-                            >
-                              {fid}
-                            </button>
-                          ))}
-                        </div>
-
-                        <Button
-                          variant={al.acknowledged ? "ghost" : "secondary"}
-                          size="sm"
-                          disabled={isBusy}
-                          onClick={() => onAckAlert(al.alert_id, !al.acknowledged)}
-                          icon={
-                            al.acknowledged ? (
-                              <CheckCircle2 className="h-3.5 w-3.5 text-ok" />
-                            ) : (
-                              <Check className="h-3.5 w-3.5" />
-                            )
-                          }
-                        >
-                          {al.acknowledged ? "Acked" : "Acknowledge"}
-                        </Button>
-                      </div>
+              <div className="space-y-3" data-testid="incidents-time-groups">
+                {groupedAlerts.map((group) => (
+                  <div key={group.timeLabel} className="space-y-1.5">
+                    <div className="flex items-center gap-2 px-1">
+                      <span className="font-mono text-[11px] font-medium text-muted tabular-nums">
+                        {group.timeLabel}
+                      </span>
+                      <div className="h-px flex-1 bg-line/70" />
                     </div>
-                  );
-                })}
+
+                    <div className="space-y-2">
+                      {group.items.map((al, idx) => {
+                        const isExpanded = activeAlertId === al.alert_id;
+                        const isBusy = ackPendingId === al.alert_id;
+                        const isCritical = al.severity.toLowerCase() === "critical";
+                        return (
+                          <motion.div
+                            key={al.alert_id}
+                            data-testid={`incident-card-${al.alert_id}`}
+                            data-expanded={isExpanded ? "true" : "false"}
+                            initial={{ opacity: 0, y: 6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{
+                              duration: 0.22,
+                              delay: Math.min(idx * 0.06, 0.45),
+                              ease: "easeOut",
+                            }}
+                            className={`relative overflow-hidden rounded-md border transition-colors ${
+                              al.acknowledged
+                                ? "border-line/60 bg-bg/50 opacity-75"
+                                : isExpanded
+                                ? "border-accent/50 bg-raised/70"
+                                : "border-line bg-raised/35 hover:border-line"
+                            }`}
+                          >
+                            {isCritical && !al.acknowledged && (
+                              <motion.div
+                                aria-hidden="true"
+                                initial={{ scaleY: 0, opacity: 0.9 }}
+                                animate={{ scaleY: 1, opacity: 1 }}
+                                transition={{ duration: 0.45, ease: "easeOut" }}
+                                style={{ transformOrigin: "top center" }}
+                                className="pointer-events-none absolute inset-y-0 left-0 w-[3px] bg-critical"
+                              />
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedAlertId(al.alert_id);
+                                const firstFrame = al.frame_ids?.[0];
+                                if (firstFrame) onJumpToFrame(firstFrame);
+                              }}
+                              className="flex w-full items-start justify-between gap-2 p-2.5 text-left"
+                            >
+                              <div className="min-w-0 space-y-1">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <SeverityBadge severity={al.severity} />
+                                  {al.acknowledged && (
+                                    <span className="inline-flex items-center gap-1 rounded border border-ok/30 bg-ok/10 px-1.5 py-0.5 text-[10px] font-medium text-ok">
+                                      Acked
+                                    </span>
+                                  )}
+                                </div>
+                                {!isExpanded && (
+                                  <p className="truncate text-xs font-medium text-text">
+                                    {al.message}
+                                  </p>
+                                )}
+                              </div>
+                              <span className="mt-0.5 shrink-0 text-muted">
+                                {isExpanded ? (
+                                  <ChevronDown className="h-4 w-4 text-accent" />
+                                ) : (
+                                  <ChevronRight className="h-4 w-4" />
+                                )}
+                              </span>
+                            </button>
+
+                            {isExpanded && (
+                              <div className="border-t border-line/70 px-3 pb-3 pt-2.5 space-y-2.5">
+                                <div className="space-y-1">
+                                  <div className="text-[10px] font-semibold uppercase tracking-wider text-muted">
+                                    What happened
+                                  </div>
+                                  <p className="text-sm font-medium text-text leading-snug">
+                                    {al.message}
+                                  </p>
+                                </div>
+
+                                {al.zone && al.zone.toLowerCase() !== "unknown" && (
+                                  <div className="inline-flex items-center gap-1 rounded border border-line bg-bg px-2 py-0.5 text-[11px] text-muted">
+                                    <MapPin className="h-3 w-3 text-accent" />
+                                    {cleanZoneLabel(al.zone)}
+                                  </div>
+                                )}
+
+                                {(al.frame_ids ?? []).length > 0 && (
+                                  <div className="space-y-1">
+                                    <div className="text-[10px] font-semibold uppercase tracking-wider text-muted">
+                                      Evidence frames
+                                    </div>
+                                    <div className="flex flex-wrap items-center gap-1">
+                                      {(al.frame_ids ?? []).map((fid) => (
+                                        <button
+                                          key={fid}
+                                          type="button"
+                                          onClick={() => onJumpToFrame(fid)}
+                                          className={`rounded px-1.5 py-0.5 font-mono text-[11px] font-medium transition-colors ${
+                                            fid === currentFrameId
+                                              ? "bg-accent text-accent-ink font-semibold"
+                                              : "border border-line bg-bg text-accent hover:border-accent"
+                                          }`}
+                                        >
+                                          {fid}
+                                        </button>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
+
+                                {al.recommendation && (
+                                  <div className="rounded border border-line bg-bg/80 p-2 space-y-0.5">
+                                    <div className="text-[10px] font-semibold uppercase tracking-wider text-accent">
+                                      Recommended action
+                                    </div>
+                                    <p className="text-xs text-text leading-relaxed">
+                                      {al.recommendation}
+                                    </p>
+                                  </div>
+                                )}
+
+                                <div className="flex justify-end pt-0.5">
+                                  <Button
+                                    variant={al.acknowledged ? "ghost" : "secondary"}
+                                    size="sm"
+                                    disabled={isBusy}
+                                    onClick={() => onAckAlert(al.alert_id, !al.acknowledged)}
+                                    icon={
+                                      al.acknowledged ? (
+                                        <CheckCircle2 className="h-3.5 w-3.5 text-ok" />
+                                      ) : (
+                                        <Check className="h-3.5 w-3.5" />
+                                      )
+                                    }
+                                  >
+                                    {al.acknowledged ? "Acked" : "Acknowledge"}
+                                  </Button>
+                                </div>
+                              </div>
+                            )}
+                          </motion.div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
           </>
         ) : (
           <>
             <div className="flex items-center justify-between gap-2">
-              <div className="flex rounded-md border border-line bg-ink p-0.5 text-xs">
+              <div className="flex rounded-md border border-line bg-bg p-0.5 text-xs">
                 <button
                   type="button"
                   onClick={() => setObjectScope("frame")}
                   className={`rounded px-2.5 py-1 font-medium transition-colors ${
                     objectScope === "frame"
-                      ? "bg-elevated text-sodium"
-                      : "text-text-muted hover:text-text-primary"
+                      ? "bg-raised text-accent"
+                      : "text-muted hover:text-text"
                   }`}
                 >
                   This frame ({frameDetectionsCount})
@@ -191,8 +302,8 @@ export function RightRail({
                   onClick={() => setObjectScope("session")}
                   className={`rounded px-2.5 py-1 font-medium transition-colors ${
                     objectScope === "session"
-                      ? "bg-elevated text-sodium"
-                      : "text-text-muted hover:text-text-primary"
+                      ? "bg-raised text-accent"
+                      : "text-muted hover:text-text"
                   }`}
                 >
                   All ({detections.length})
@@ -218,6 +329,8 @@ export function RightRail({
                   return (
                     <div
                       key={det.id}
+                      data-testid={`object-row-${det.id}`}
+                      data-selected={isSelected ? "true" : "false"}
                       onMouseEnter={() => onSelectDetection?.(det.id)}
                       onMouseLeave={() => onSelectDetection?.(null)}
                       onClick={() => {
@@ -227,15 +340,15 @@ export function RightRail({
                         objectScope === "session" ? "cursor-pointer" : ""
                       } ${
                         isSelected
-                          ? "border-sodium bg-sodium/10"
-                          : "border-line bg-elevated/40 hover:border-line"
+                          ? "border-accent bg-accent/10"
+                          : "border-line bg-raised/40 hover:border-line"
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5 font-medium text-text-primary">
+                        <div className="flex items-center gap-1.5 font-medium text-text">
                           <span className="capitalize text-sm">{det.label}</span>
                           {det.color && (
-                            <span className="text-text-muted">({det.color})</span>
+                            <span className="text-muted">({det.color})</span>
                           )}
                           {det.adjacent_to_vehicle && (
                             <span className="rounded bg-critical/20 px-1.5 py-0.5 text-[10px] font-semibold text-critical">
@@ -243,18 +356,18 @@ export function RightRail({
                             </span>
                           )}
                         </div>
-                        <span className="font-mono text-text-muted tabular-nums">
+                        <span className="font-mono text-muted tabular-nums">
                           {det.frame_id} · {Math.round(det.confidence * 100)}%
                         </span>
                       </div>
 
                       {det.description && (
-                        <p className="text-text-primary/90 leading-snug">
+                        <p className="text-text/90 leading-snug">
                           {det.description}
                         </p>
                       )}
 
-                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-text-muted">
+                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted">
                         <span>Zone: {cleanZoneLabel(det.zone)}</span>
                         {det.activity && det.activity !== "unknown" && (
                           <span>· {det.activity}</span>

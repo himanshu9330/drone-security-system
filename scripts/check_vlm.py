@@ -33,25 +33,25 @@ def _make_synthetic_test_image() -> Image.Image:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Verify VLM configuration and response.")
     parser.add_argument("--image", default=None, help="Optional path to a real frame JPEG/PNG")
-    parser.add_argument("--backend", default=None, help="florence (default) or openrouter")
+    parser.add_argument("--backend", default=None, help="gemini (default) or openrouter")
     args = parser.parse_args(argv)
 
     load_dotenv_if_available()
-    backend = clean_env_value(args.backend or os.environ.get("VLM_BACKEND", "florence")).lower() or "florence"
-    if backend == "florence":
+    backend = clean_env_value(args.backend or os.environ.get("VLM_BACKEND", "gemini")).lower() or "gemini"
+    if backend == "gemini":
         from io import BytesIO
-        from droneguard.video.vlm import create_vlm_client, florence_available
+        from droneguard.video.vlm import create_vlm_client
 
-        installed, has_cache = florence_available()
-        print(f"Backend:              florence (installed={installed}, has_cache={has_cache})")
-        if not installed and not has_cache:
-            print("FAIL: Florence-2 dependencies/cache not available.")
+        key = clean_env_value(os.environ.get("GEMINI_API_KEY", ""))
+        print(f"Backend:              gemini (key_present={bool(key)})")
+        if not key:
+            print("FAIL: GEMINI_API_KEY is not set in .env.")
             return 1
         img = Image.open(args.image).convert("RGB") if args.image else _make_synthetic_test_image()
         buf = BytesIO()
         img.save(buf, format="JPEG", quality=85)
-        client = create_vlm_client(backend="florence")
-        res = client.describe(buf.getvalue())
+        client = create_vlm_client(backend="gemini")
+        res = client.describe(buf.getvalue(), "Describe the scene as JSON.", "Describe this frame.")
         print(f"Model:                {res.model_used}")
         print(f"Latency:              {res.latency_s:.2f}s (from_cache={res.from_cache})")
         print(f"Error:                {res.error}")

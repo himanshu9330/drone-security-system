@@ -28,7 +28,7 @@ from droneguard.pipeline import process_observations
 from droneguard.text_parser import parse_scenario
 from droneguard.video.frames import DEFAULT_MAX_FILE_BYTES
 from droneguard.video.jobs import cancel_job, get_job, start_video_job
-from droneguard.video.vlm import clean_env_value, florence_available, load_env_file
+from droneguard.video.vlm import clean_env_value, load_env_file
 from backend.schemas import (
     AckRequest,
     AckResponse,
@@ -62,6 +62,7 @@ from backend.state import (
     list_uploaded_sessions,
     register_job_owner,
     register_uploaded_session,
+    reserve_visitor_daily_upload,
     resolve_session_db,
     set_alert_ack,
 )
@@ -109,6 +110,7 @@ def create_app(
     max_upload_bytes = min(DEFAULT_MAX_FILE_BYTES, max_upload_mb * 1024 * 1024)
     rate_limit_per_min = max(1, int(os.environ.get("DRONEGUARD_RATE_LIMIT_PER_MIN", "30")))
     upload_ttl_hours = float(os.environ.get("DRONEGUARD_UPLOAD_TTL_HOURS", "24"))
+    visitor_daily_uploads = int(os.environ.get("DRONEGUARD_VISITOR_DAILY_UPLOADS", "5"))
 
     _rate_lock = threading.Lock()
     _rate_hits: dict[tuple[str, str], deque[float]] = defaultdict(deque)
@@ -163,25 +165,30 @@ def create_app(
     @app.get("/health", response_model=HealthResponse)
     def health() -> HealthResponse:
         load_env_file(".env")
-        backend = clean_env_value(os.environ.get("VLM_BACKEND", "florence")).lower() or "florence"
-        fl_installed, fl_cached = florence_available()
-        has_cloud_key = bool(
-            clean_env_value(os.environ.get("OPENROUTER_API_KEY", ""))
-            or clean_env_value(os.environ.get("GEMINI_API_KEY", ""))
-        )
-        if backend == "florence":
-            ready = fl_installed or fl_cached
-            model_name = "florence-community/Florence-2-base"
+        from droneguard.video.gemini_limits import get_quota_status, load_gemini_config
+
+        backend = clean_env_value(os.environ.get("VLM_BACKEND", "gemini")).lower() or "gemini"
+        g_cfg = load_gemini_config()
+        q = get_quota_status(g_cfg)
+        if backend == "openrouter":
+            ready = bool(clean_env_value(os.environ.get("OPENROUTER_API_KEY", "")))
+            model_name = clean_env_value(os.environ.get("OPENROUTER_MODEL", "")) or "openrouter"
         else:
-            ready = has_cloud_key
-            model_name = clean_env_value(os.environ.get("OPENROUTER_MODEL", "")) or "cloud"
+            backend = "gemini"
+            ready = bool(clean_env_value(os.environ.get("GEMINI_API_KEY", ""))) and not bool(
+                q["daily_limit_reached"]
+            )
+            model_name = g_cfg.model
         return HealthResponse(
             vision_backend=backend,
             model_ready=ready,
             ai_enabled=ready,
             model_name=model_name,
-            florence_installed=fl_installed,
-            florence_cached=fl_cached,
+            rpm_limit=int(q["rpm_limit"]),
+            rpd_limit=int(q["rpd_limit"]),
+            requests_used_today=int(q["requests_used_today"]),
+            requests_remaining_today=int(q["requests_remaining_today"]),
+            daily_limit_reached=bool(q["daily_limit_reached"]),
         )
 
     @app.get("/sessions", response_model=list[SessionInfo])
@@ -478,6 +485,12 @@ def create_app(
     ) -> UploadAcceptedResponse:
         vid = _visitor_id(request)
         _enforce_rate_limit(vid, "upload")
+        from droneguard.video.gemini_limits import pacific_date_str
+        if not reserve_visitor_daily_upload(vid, visitor_daily_uploads, pacific_date_str(), state_db=state_db):
+            raise HTTPException(
+                status_code=429,
+                detail="Daily upload limit reached for your session. Try again tomorrow.",
+            )
         cleanup_expired_uploads(ttl_hours=upload_ttl_hours, uploads_dir=uploads_dir, state_db=state_db)
         filename = file.filename or "upload.mp4"
         ext = Path(filename).suffix.lower()
@@ -517,7 +530,7 @@ def create_app(
                 fps=0.5,
                 max_frames=20,
                 mode=mode if mode in {"auto", "basic", "vlm"} else "auto",
-                zones_path="config/zones_footage1_florence.yaml",
+                zones_path="config/zones_footage1.yaml",
                 frames_root=frames_dir,
                 db_path=target_db,
             )
@@ -592,6 +605,12 @@ def create_app(
     def upload_scenario(body: ScenarioUploadRequest, request: Request) -> ScenarioUploadResponse:
         vid = _visitor_id(request)
         _enforce_rate_limit(vid, "upload")
+        from droneguard.video.gemini_limits import pacific_date_str
+        if not reserve_visitor_daily_upload(vid, visitor_daily_uploads, pacific_date_str(), state_db=state_db):
+            raise HTTPException(
+                status_code=429,
+                detail="Daily upload limit reached for your session. Try again tomorrow.",
+            )
         cleanup_expired_uploads(ttl_hours=upload_ttl_hours, uploads_dir=uploads_dir, state_db=state_db)
         raw_json = body.scenario_json.strip()
         if not raw_json:

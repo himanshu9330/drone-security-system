@@ -1,0 +1,7 @@
+{
+  "key": "d60b3945b61e636a72c333a1c32d378f31e54d04f4c8288832554424ffbf07b1",
+  "model_used": "gemini-3.5-flash-lite",
+  "prompt_version": "gemini_batch_v2",
+  "raw_text": "{\"frame_id\": \"F001\", \"scene\": \"A person wearing a backpack stands next to a parked car on a sidewalk at night.\", \"lighting\": \"night\", \"objects\": [{\"label\": \"car\", \"bbox\": [0.57, 0.568, 0.992, 1.0], \"color\": null, \"make_model\": null, \"description\": \"parked sedan\", \"attire\": null, \"carried_items\": [], \"posture\": \"unknown\", \"activity\": \"parked\", \"zone\": \"parked_car_area\", \"adjacent_to_vehicle\": false, \"interacting_with\": null, \"body_part_contact\": null, \"confidence\": 0.95}, {\"label\": \"person\", \"bbox\": [0.599, 0.237, 0.938, 0.56], \"color\": null, \"make_model\": null, \"description\": \"person with backpack standing by a car\", \"attire\": null, \"carried_items\": [\"backpack\"], \"posture\": \"crouching\", \"activity\": \"loitering\", \"zone\": \"parked_car_area\", \"adjacent_to_vehicle\": true, \"interacting_with\": \"car\", \"body_part_contact\": \"hand\", \"confidence\": 0.9}], \"hazards\": {\"fire_or_smoke\": false, \"reason\": null}, \"notable\": \"person appears to be tampering with car door\"}",
+  "created_at": "2026-12-22T23:15:06.013201+00:00"
+}

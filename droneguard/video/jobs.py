@@ -26,7 +26,7 @@ from droneguard.video.frames import (
     save_keyframes,
 )
 from droneguard.video.mapper import load_video_vocab, map_frame
-from droneguard.video.prompts import SYSTEM_PROMPT, build_user_text
+from droneguard.video.prompts import BATCH_SYSTEM_PROMPT, SYSTEM_PROMPT, build_user_text, build_zones_text
 from droneguard.video.telemetry_sim import attach_telemetry, generate_telemetry
 from droneguard.video.vlm import (
     FrameState,
@@ -36,7 +36,6 @@ from droneguard.video.vlm import (
     VlmResult,
     clean_env_value,
     create_vlm_client,
-    florence_available,
     load_env_file,
 )
 
@@ -298,6 +297,8 @@ def _run_job_locked(
         t_vlm_total = 0.0
         vlm_calls = 0
         vlm_failures = 0
+        daily_limit_hit = False
+        last_vlm_err = ""
 
         try:
             if job.mode == "basic":
@@ -332,45 +333,33 @@ def _run_job_locked(
                 else:
                     vlm = create_vlm_client(zones_config=zones_cfg, timeout_s=20.0, max_retries=1)
 
-                def _call_one(frame: SampledFrame) -> tuple[VlmResult, list[Any], float]:
-                    user_text = build_user_text(zones_cfg, [], frame.t_seconds)
-                    t0 = time.perf_counter()
-                    res = vlm.describe(frame.jpeg_bytes, SYSTEM_PROMPT, user_text)
-                    use_yolo = vlm_override is None and type(vlm).__name__ not in {"FlorenceVlm"}
-                    det = detect_objects_in_frame(frame.jpeg_bytes) if use_yolo else []
-                    return res, det, (time.perf_counter() - t0)
-
-                is_local_florence = type(vlm).__name__ == "FlorenceVlm"
-                workers = 1 if is_local_florence else 3
                 t_pool0 = time.perf_counter()
-                with ThreadPoolExecutor(max_workers=workers) as pool:
-                    ordered: list[tuple[SampledFrame, str, Future[tuple[VlmResult, list[Any], float]]]] = [
-                        (frame, ts, pool.submit(_call_one, frame))
-                        for frame, ts in zip(sampled, timestamps)
-                    ]
-                    for idx_f, (frame, ts, fut) in enumerate(ordered, start=1):
+                daily_limit_hit = False
+                if hasattr(vlm, "describe_batch") and sampled:
+                    with _JOBS_LOCK:
+                        job.stage = f"Analysing 1 of {len(sampled)} (batch)"
+                    batch_input = [(f.frame_id, f.t_seconds, f.jpeg_bytes) for f in sampled]
+                    batch_res = vlm.describe_batch(
+                        batch_input,
+                        BATCH_SYSTEM_PROMPT,
+                        build_zones_text(zones_cfg),
+                    )
+                    for idx_f, (frame, ts) in enumerate(zip(sampled, timestamps), start=1):
                         if job.cancel_event.is_set():
-                            for _, _, rem in ordered:
-                                rem.cancel()
                             with _JOBS_LOCK:
                                 job.status = "cancelled"
                                 job.stage = "Cancelled"
                             break
                         with _JOBS_LOCK:
                             job.stage = f"Analysing frame {idx_f} of {len(sampled)}"
-                        try:
-                            res, det_boxes, call_s = fut.result()
-                        except Exception as exc:
-                            res = VlmResult(model_used="error", error=str(exc))
-                            det_boxes = []
-                            call_s = 0.0
+                        res = batch_res.get(frame.frame_id) or VlmResult(model_used="gemini", error="missing_frame")
                         vlm_calls += 1
+                        if res.error == "daily_free_limit_reached":
+                            daily_limit_hit = True
                         if res.frame_state is None or res.error:
                             vlm_failures += 1
-                        print(
-                            f"[TIMING] vlm_call frame={frame.frame_id}: {call_s:.4f}s "
-                            f"(from_cache={res.from_cache}, error={res.error})"
-                        )
+                            if res.error:
+                                last_vlm_err = res.error
                         obs = map_frame(
                             res.frame_state,
                             session_id=job.session_id,
@@ -380,7 +369,6 @@ def _run_job_locked(
                             telemetry=None,
                             zones_config=zones_cfg,
                             vocab=vocab,
-                            detected_boxes=det_boxes,
                         )
                         if res.error and "vlm_unavailable" not in obs.warnings:
                             obs.warnings.append("vlm_unavailable")
@@ -390,6 +378,65 @@ def _run_job_locked(
                         writer.write_observation(obs)
                         with _JOBS_LOCK:
                             job.frames_done += 1
+                else:
+                    def _call_one(frame: SampledFrame) -> tuple[VlmResult, list[Any], float]:
+                        user_text = build_user_text(zones_cfg, [], frame.t_seconds)
+                        t0 = time.perf_counter()
+                        res = vlm.describe(frame.jpeg_bytes, SYSTEM_PROMPT, user_text)
+                        use_yolo = vlm_override is None
+                        det = detect_objects_in_frame(frame.jpeg_bytes) if use_yolo else []
+                        return res, det, (time.perf_counter() - t0)
+
+                    workers = 1
+                    with ThreadPoolExecutor(max_workers=workers) as pool:
+                        ordered: list[tuple[SampledFrame, str, Future[tuple[VlmResult, list[Any], float]]]] = [
+                            (frame, ts, pool.submit(_call_one, frame))
+                            for frame, ts in zip(sampled, timestamps)
+                        ]
+                        for idx_f, (frame, ts, fut) in enumerate(ordered, start=1):
+                            if job.cancel_event.is_set():
+                                for _, _, rem in ordered:
+                                    rem.cancel()
+                                with _JOBS_LOCK:
+                                    job.status = "cancelled"
+                                    job.stage = "Cancelled"
+                                break
+                            with _JOBS_LOCK:
+                                job.stage = f"Analysing frame {idx_f} of {len(sampled)}"
+                            try:
+                                res, det_boxes, call_s = fut.result()
+                            except Exception as exc:
+                                res = VlmResult(model_used="error", error=str(exc))
+                                det_boxes = []
+                                call_s = 0.0
+                            vlm_calls += 1
+                            if res.error == "daily_free_limit_reached":
+                                daily_limit_hit = True
+                            if res.frame_state is None or res.error:
+                                vlm_failures += 1
+                            print(
+                                f"[TIMING] vlm_call frame={frame.frame_id}: {call_s:.4f}s "
+                                f"(from_cache={res.from_cache}, error={res.error})"
+                            )
+                            obs = map_frame(
+                                res.frame_state,
+                                session_id=job.session_id,
+                                frame_id=frame.frame_id,
+                                timestamp=ts,
+                                image_path=saved_paths.get(frame.frame_id),
+                                telemetry=None,
+                                zones_config=zones_cfg,
+                                vocab=vocab,
+                                detected_boxes=det_boxes,
+                            )
+                            if res.error and "vlm_unavailable" not in obs.warnings:
+                                obs.warnings.append("vlm_unavailable")
+                            if res.error and res.error not in obs.warnings:
+                                obs.warnings.append(res.error)
+                            obs = attach_telemetry(obs, tel_stream)
+                            writer.write_observation(obs)
+                            with _JOBS_LOCK:
+                                job.frames_done += 1
                 t_vlm_total = time.perf_counter() - t_pool0
 
             with _JOBS_LOCK:
@@ -415,10 +462,27 @@ def _run_job_locked(
         with _JOBS_LOCK:
             job.timings = timings
             if job.status != "cancelled":
-                job.status = "done"
-                job.stage = "Done"
-                if vlm_calls == 0 or vlm_failures < vlm_calls:
-                    _FILE_HASH_CACHE[(job.video_sha256, job.mode)] = job.job_id
+                if job.mode == "vlm" and vlm_calls > 0 and vlm_failures >= vlm_calls:
+                    job.status = "error"
+                    job.stage = "Failed"
+                    if daily_limit_hit:
+                        job.error_message = "Daily free limit reached. Try again after midnight Pacific."
+                    elif last_vlm_err == "rate_limited_429":
+                        job.error_message = "Gemini rate limit (RPM) reached. Please wait a minute and retry."
+                    elif last_vlm_err.startswith("auth_error_"):
+                        job.error_message = "Gemini API key was rejected (401/403). Check GEMINI_API_KEY in .env."
+                    else:
+                        detail = f" ({last_vlm_err[:120]})" if last_vlm_err else ""
+                        job.error_message = f"AI vision analysis failed{detail}."
+                else:
+                    job.status = "done"
+                    job.stage = (
+                        "Done (daily free limit reached — partial results saved)"
+                        if daily_limit_hit
+                        else "Done"
+                    )
+                    if vlm_calls == 0 or vlm_failures < vlm_calls:
+                        _FILE_HASH_CACHE[(job.video_sha256, job.mode)] = job.job_id
     except Exception as exc:
         with _JOBS_LOCK:
             job.status = "error"
@@ -447,13 +511,11 @@ def start_video_job(
 ) -> VideoJob:
     """Validate upload, check sha256 file cache, and launch background processing thread."""
     load_env_file(".env", override=True)
-    backend = clean_env_value(os.environ.get("VLM_BACKEND", "florence")).lower() or "florence"
-    florence_ok = any(florence_available())
     has_key = bool(
-        clean_env_value(os.environ.get("OPENROUTER_API_KEY", ""))
-        or clean_env_value(os.environ.get("GEMINI_API_KEY", ""))
+        clean_env_value(os.environ.get("GEMINI_API_KEY", ""))
+        or clean_env_value(os.environ.get("OPENROUTER_API_KEY", ""))
     )
-    can_vlm = florence_ok if backend == "florence" else has_key
+    can_vlm = has_key
     if mode == "basic" or (mode == "auto" and not can_vlm and vlm_override is None):
         resolved_mode = "basic"
     else:

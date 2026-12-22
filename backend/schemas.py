@@ -12,8 +12,11 @@ class HealthResponse(BaseModel):
     model_ready: bool
     ai_enabled: bool
     model_name: str
-    florence_installed: bool
-    florence_cached: bool
+    rpm_limit: int = 15
+    rpd_limit: int = 1000
+    requests_used_today: int = 0
+    requests_remaining_today: int = 1000
+    daily_limit_reached: bool = False
 
 
 class SessionInfo(BaseModel):

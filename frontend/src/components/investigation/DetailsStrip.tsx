@@ -256,8 +256,8 @@ export function DetailsStrip({
                   max={100}
                   threshold={20}
                   thresholdLabel="Low battery (20%)"
-                  thresholdColor="#F0525B"
-                  lineColor="#38C172"
+                  thresholdColor="#FF3B5C"
+                  lineColor="#34D399"
                   unit="%"
                   currentFrameId={currentFrameId}
                   onSelectFrame={onJumpToFrame}
@@ -271,8 +271,8 @@ export function DetailsStrip({
                   max={140}
                   threshold={120}
                   thresholdLabel="Max ceiling (120 m)"
-                  thresholdColor="#E8C547"
-                  lineColor="#5BA8E5"
+                  thresholdColor="#FFD23F"
+                  lineColor="#8B9CFF"
                   unit=" m"
                   currentFrameId={currentFrameId}
                   onSelectFrame={onJumpToFrame}
@@ -462,8 +462,8 @@ function TelemetryChart({
                 cx={cx}
                 cy={cy}
                 r={isCur ? 5 : 3}
-                fill={isCur ? "#F2B33D" : lineColor}
-                stroke="#0E1420"
+                fill={isCur ? "#4DE8F4" : lineColor}
+                stroke="#000000"
                 strokeWidth={1.5}
               >
                 <title>{`${d.p.frame_id} (${formatClock(d.p.ts)}): ${d.val.toFixed(1)}${unit}`}</title>

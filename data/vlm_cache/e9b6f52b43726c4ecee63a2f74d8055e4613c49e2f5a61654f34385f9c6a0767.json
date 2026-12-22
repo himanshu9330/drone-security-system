@@ -1,0 +1,7 @@
+{
+  "key": "e9b6f52b43726c4ecee63a2f74d8055e4613c49e2f5a61654f34385f9c6a0767",
+  "model_used": "gemini-3.5-flash-lite",
+  "prompt_version": "gemini_batch_v2",
+  "raw_text": "{\"frame_id\": \"F005\", \"scene\": \"An animal walks down the middle of the empty street at night.\", \"lighting\": \"night\", \"objects\": [{\"label\": \"car\", \"bbox\": [0.57, 0.568, 0.992, 1.0], \"color\": null, \"make_model\": null, \"description\": \"parked sedan\", \"attire\": null, \"carried_items\": [], \"posture\": \"unknown\", \"activity\": \"parked\", \"zone\": \"parked_car_area\", \"adjacent_to_vehicle\": false, \"interacting_with\": null, \"body_part_contact\": null, \"confidence\": 0.95}, {\"label\": \"animal\", \"bbox\": [0.292, 0.396, 0.377, 0.477], \"color\": null, \"make_model\": null, \"description\": \"animal walking on road\", \"attire\": null, \"carried_items\": [], \"posture\": \"standing\", \"activity\": \"walking\", \"zone\": \"road\", \"adjacent_to_vehicle\": false, \"interacting_with\": null, \"body_part_contact\": null, \"confidence\": 0.8}], \"hazards\": {\"fire_or_smoke\": false, \"reason\": null}, \"notable\": null}",
+  "created_at": "2026-12-22T23:15:06.024516+00:00"
+}

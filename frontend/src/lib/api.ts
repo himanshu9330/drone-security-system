@@ -1,6 +1,12 @@
 import type { components } from "./api-types";
 
-export type HealthResponse = components["schemas"]["HealthResponse"];
+export type HealthResponse = components["schemas"]["HealthResponse"] & {
+  rpm_limit?: number;
+  rpd_limit?: number;
+  requests_used_today?: number;
+  requests_remaining_today?: number;
+  daily_limit_reached?: boolean;
+};
 export type SessionInfo = components["schemas"]["SessionInfo"];
 export type SessionSummaryResponse = components["schemas"]["SessionSummaryResponse"] & {
   is_sample?: boolean;

@@ -18,6 +18,56 @@ from droneguard.zones import zone_for_point
 
 
 _VEHICLE_LABELS = {"car", "truck", "bus", "motorcycle", "bicycle"}
+_UNCORROBORATED_HAND_CLAIMS = (
+    "cigarette in hand",
+    "with a cigarette",
+    "with cigarette",
+    "cigarette",
+    "cell phone in hand",
+    "phone in hand",
+    "holding a phone",
+    "holding phone",
+    "knife",
+    "gun",
+    "weapon",
+    "lighter",
+)
+
+
+def _sanitize_caption_text(
+    text: str,
+    *,
+    corroborated: set[str],
+    strip_person_prefix: bool = False,
+) -> str:
+    """Remove photo boilerplate and uncorroborated hand-held/small-object claims."""
+    cleaned = " ".join((text or "").strip().split())
+    if not cleaned:
+        return ""
+    cleaned = re.sub(
+        r"^(?:the image is )?(?:a )?(?:black and white |grayscale |monochrome )?(?:photograph|photo|image) of\s+",
+        "",
+        cleaned,
+        flags=re.IGNORECASE,
+    )
+    for phrase in _UNCORROBORATED_HAND_CLAIMS:
+        if any(w in corroborated for w in phrase.split() if len(w) > 3):
+            continue
+        cleaned = re.sub(
+            rf"(?:\s*(?:,|and|with)\s*)?\b{re.escape(phrase)}\b",
+            "",
+            cleaned,
+            flags=re.IGNORECASE,
+        )
+    if strip_person_prefix:
+        cleaned = re.sub(
+            r"^(?:a\s+)?(?:person|man|woman|pedestrian|individual)\s+",
+            "",
+            cleaned,
+            flags=re.IGNORECASE,
+        )
+    cleaned = re.sub(r"\s{2,}", " ", cleaned).strip(" ,.;:-")
+    return cleaned
 
 
 def load_florence_vocab(path: Optional[str | Path] = None) -> dict[str, Any]:
@@ -311,14 +361,29 @@ def parse_florence_outputs(
                         if item_lbl not in carried:
                             carried.append(item_lbl)
 
-            desc = overlapping_drcs[0] if overlapping_drcs else attire
+            # Build clean structured person description without raw DRC boilerplate or uncorroborated claims
+            corroborated = set(od_all_labels_low) | set(carried)
+            if attire and carried:
+                desc = f"{attire} with {', '.join(carried)}"
+            elif attire:
+                desc = attire
+            elif carried:
+                desc = f"with {', '.join(carried)}"
+            elif overlapping_drcs:
+                desc = _sanitize_caption_text(
+                    overlapping_drcs[0],
+                    corroborated=corroborated,
+                    strip_person_prefix=True,
+                )
+            else:
+                desc = None
             act = posture if posture in {"walking", "running", "standing", "crouching"} else "unknown"
             conf = conf_two if (overlapping_drcs or carried) else conf_one
             objects.append(
                 ObjectState(
                     label="person",
                     color=color,
-                    description=desc,
+                    description=desc or None,
                     attire=attire,
                     carried_items=carried,
                     posture=posture,  # type: ignore[arg-type]
@@ -333,7 +398,8 @@ def parse_florence_outputs(
                 )
             )
         else:
-            desc = overlapping_drcs[0] if overlapping_drcs else f"{lbl}"
+            raw_desc = overlapping_drcs[0] if overlapping_drcs else f"{lbl}"
+            desc = _sanitize_caption_text(raw_desc, corroborated=od_all_labels_low) or lbl
             act = "parked" if lbl in _VEHICLE_LABELS else "unknown"
             conf = conf_two if overlapping_drcs else conf_one
             objects.append(

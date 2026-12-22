@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS chats (
     id TEXT PRIMARY KEY,
     title TEXT NOT NULL,
     session_id TEXT NOT NULL,
+    visitor_id TEXT NOT NULL DEFAULT '',
     created_at TEXT,
     updated_at TEXT,
     summary TEXT DEFAULT '',
@@ -35,12 +36,13 @@ CREATE TABLE IF NOT EXISTS messages (
 CREATE TABLE IF NOT EXISTS facts (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     session_id TEXT,
+    visitor_id TEXT NOT NULL DEFAULT '',
     key TEXT,
     value TEXT,
     evidence TEXT DEFAULT '[]',
     source_chat_id TEXT,
     created_at TEXT,
-    UNIQUE(session_id, key)
+    UNIQUE(visitor_id, session_id, key)
 );
 CREATE INDEX IF NOT EXISTS idx_chats_session_updated ON chats(session_id, updated_at DESC);
 CREATE INDEX IF NOT EXISTS idx_messages_chat_id ON messages(chat_id, id);
@@ -67,37 +69,86 @@ def _conn_ctx(db_path: str | Path = DEFAULT_CHAT_DB_PATH) -> Iterator[sqlite3.Co
         conn.execute("PRAGMA foreign_keys = ON;")
         conn.execute("PRAGMA journal_mode = WAL;")
         conn.executescript(_SCHEMA_SQL)
+        chat_cols = {r["name"] for r in conn.execute("PRAGMA table_info(chats)").fetchall()}
+        if "visitor_id" not in chat_cols:
+            conn.execute("ALTER TABLE chats ADD COLUMN visitor_id TEXT NOT NULL DEFAULT ''")
+        fact_cols = {r["name"] for r in conn.execute("PRAGMA table_info(facts)").fetchall()}
+        if "visitor_id" not in fact_cols:
+            conn.execute("ALTER TABLE facts ADD COLUMN visitor_id TEXT NOT NULL DEFAULT ''")
+        fact_sql_row = conn.execute(
+            "SELECT sql FROM sqlite_master WHERE type='table' AND name='facts'"
+        ).fetchone()
+        if fact_sql_row and "UNIQUE(session_id, key)" in str(fact_sql_row["sql"]):
+            conn.executescript(
+                """
+                CREATE TABLE facts_new (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    session_id TEXT,
+                    visitor_id TEXT NOT NULL DEFAULT '',
+                    key TEXT,
+                    value TEXT,
+                    evidence TEXT DEFAULT '[]',
+                    source_chat_id TEXT,
+                    created_at TEXT,
+                    UNIQUE(visitor_id, session_id, key)
+                );
+                INSERT OR IGNORE INTO facts_new(id, session_id, visitor_id, key, value, evidence, source_chat_id, created_at)
+                SELECT id, session_id, visitor_id, key, value, evidence, source_chat_id, created_at FROM facts;
+                DROP TABLE facts;
+                ALTER TABLE facts_new RENAME TO facts;
+                """
+            )
+        conn.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_facts_visitor_session_key "
+            "ON facts(visitor_id, session_id, key)"
+        )
         conn.commit()
         yield conn
     finally:
         conn.close()
 
 
-def create_chat(session_id: str, db_path: str | Path = DEFAULT_CHAT_DB_PATH) -> str:
+def create_chat(
+    session_id: str,
+    db_path: str | Path = DEFAULT_CHAT_DB_PATH,
+    visitor_id: str = "",
+) -> str:
     cid, now = f"chat_{uuid.uuid4().hex[:12]}", _now_iso()
     with _conn_ctx(db_path) as conn:
         conn.execute(
-            "INSERT INTO chats(id, title, session_id, created_at, updated_at, summary, pinned) VALUES (?, ?, ?, ?, ?, '', 0)",
-            (cid, "New chat", session_id, now, now),
+            "INSERT INTO chats(id, title, session_id, visitor_id, created_at, updated_at, summary, pinned) VALUES (?, ?, ?, ?, ?, ?, '', 0)",
+            (cid, "New chat", session_id, visitor_id, now, now),
         )
         conn.commit()
     return cid
 
 
-def list_chats(session_id: str, limit: int = 50, db_path: str | Path = DEFAULT_CHAT_DB_PATH) -> list[dict[str, Any]]:
+def list_chats(
+    session_id: str,
+    limit: int = 50,
+    db_path: str | Path = DEFAULT_CHAT_DB_PATH,
+    visitor_id: Optional[str] = None,
+) -> list[dict[str, Any]]:
     with _conn_ctx(db_path) as conn:
-        rows = conn.execute(
-            "SELECT id, title, session_id, created_at, updated_at, summary, pinned "
-            "FROM chats WHERE session_id = ? ORDER BY pinned DESC, updated_at DESC, rowid DESC LIMIT ?",
-            (session_id, limit),
-        ).fetchall()
+        if visitor_id is None:
+            rows = conn.execute(
+                "SELECT id, title, session_id, visitor_id, created_at, updated_at, summary, pinned "
+                "FROM chats WHERE session_id = ? ORDER BY pinned DESC, updated_at DESC, rowid DESC LIMIT ?",
+                (session_id, limit),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT id, title, session_id, visitor_id, created_at, updated_at, summary, pinned "
+                "FROM chats WHERE session_id = ? AND visitor_id = ? ORDER BY pinned DESC, updated_at DESC, rowid DESC LIMIT ?",
+                (session_id, visitor_id, limit),
+            ).fetchall()
         return [dict(r) for r in rows]
 
 
 def get_chat(chat_id: str, db_path: str | Path = DEFAULT_CHAT_DB_PATH) -> Optional[dict[str, Any]]:
     with _conn_ctx(db_path) as conn:
         row = conn.execute(
-            "SELECT id, title, session_id, created_at, updated_at, summary, pinned FROM chats WHERE id = ?",
+            "SELECT id, title, session_id, visitor_id, created_at, updated_at, summary, pinned FROM chats WHERE id = ?",
             (chat_id,),
         ).fetchone()
         return dict(row) if row is not None else None
@@ -183,23 +234,34 @@ def upsert_fact(
     evidence: Optional[list[str]] = None,
     source_chat_id: Optional[str] = None,
     db_path: str | Path = DEFAULT_CHAT_DB_PATH,
+    visitor_id: str = "",
 ) -> None:
     with _conn_ctx(db_path) as conn:
         conn.execute(
-            "INSERT INTO facts(session_id, key, value, evidence, source_chat_id, created_at) VALUES (?, ?, ?, ?, ?, ?) "
-            "ON CONFLICT(session_id, key) DO UPDATE SET value = excluded.value, evidence = excluded.evidence, "
+            "INSERT INTO facts(session_id, visitor_id, key, value, evidence, source_chat_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) "
+            "ON CONFLICT(visitor_id, session_id, key) DO UPDATE SET value = excluded.value, evidence = excluded.evidence, "
             "source_chat_id = excluded.source_chat_id, created_at = excluded.created_at",
-            (session_id, key, value, json.dumps(evidence or []), source_chat_id, _now_iso()),
+            (session_id, visitor_id, key, value, json.dumps(evidence or []), source_chat_id, _now_iso()),
         )
         conn.commit()
 
 
-def list_facts(session_id: str, db_path: str | Path = DEFAULT_CHAT_DB_PATH) -> list[dict[str, Any]]:
+def list_facts(
+    session_id: str,
+    db_path: str | Path = DEFAULT_CHAT_DB_PATH,
+    visitor_id: Optional[str] = None,
+) -> list[dict[str, Any]]:
     with _conn_ctx(db_path) as conn:
-        rows = conn.execute(
-            "SELECT id, session_id, key, value, evidence, source_chat_id, created_at FROM facts WHERE session_id = ? ORDER BY id ASC",
-            (session_id,),
-        ).fetchall()
+        if visitor_id is None:
+            rows = conn.execute(
+                "SELECT id, session_id, visitor_id, key, value, evidence, source_chat_id, created_at FROM facts WHERE session_id = ? ORDER BY id ASC",
+                (session_id,),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT id, session_id, visitor_id, key, value, evidence, source_chat_id, created_at FROM facts WHERE session_id = ? AND visitor_id = ? ORDER BY id ASC",
+                (session_id, visitor_id),
+            ).fetchall()
         out = []
         for r in rows:
             d = dict(r)
@@ -211,24 +273,47 @@ def list_facts(session_id: str, db_path: str | Path = DEFAULT_CHAT_DB_PATH) -> l
         return out
 
 
-def delete_fact(fact_id: int, db_path: str | Path = DEFAULT_CHAT_DB_PATH) -> None:
+def delete_fact(
+    fact_id: int,
+    db_path: str | Path = DEFAULT_CHAT_DB_PATH,
+    visitor_id: Optional[str] = None,
+) -> bool:
     with _conn_ctx(db_path) as conn:
-        conn.execute("DELETE FROM facts WHERE id = ?", (fact_id,))
-        conn.commit()
-
-
-def clear_facts(session_id: str, db_path: str | Path = DEFAULT_CHAT_DB_PATH) -> None:
-    with _conn_ctx(db_path) as conn:
-        conn.execute("DELETE FROM facts WHERE session_id = ?", (session_id,))
-        conn.commit()
-
-
-def clear_all_chats(session_id: Optional[str] = None, db_path: str | Path = DEFAULT_CHAT_DB_PATH) -> None:
-    with _conn_ctx(db_path) as conn:
-        if session_id is None:
-            conn.execute("DELETE FROM chats")
+        if visitor_id is None:
+            cur = conn.execute("DELETE FROM facts WHERE id = ?", (fact_id,))
         else:
+            cur = conn.execute("DELETE FROM facts WHERE id = ? AND visitor_id = ?", (fact_id, visitor_id))
+        conn.commit()
+        return cur.rowcount > 0
+
+
+def clear_facts(
+    session_id: str,
+    db_path: str | Path = DEFAULT_CHAT_DB_PATH,
+    visitor_id: Optional[str] = None,
+) -> None:
+    with _conn_ctx(db_path) as conn:
+        if visitor_id is None:
+            conn.execute("DELETE FROM facts WHERE session_id = ?", (session_id,))
+        else:
+            conn.execute("DELETE FROM facts WHERE session_id = ? AND visitor_id = ?", (session_id, visitor_id))
+        conn.commit()
+
+
+def clear_all_chats(
+    session_id: Optional[str] = None,
+    db_path: str | Path = DEFAULT_CHAT_DB_PATH,
+    visitor_id: Optional[str] = None,
+) -> None:
+    with _conn_ctx(db_path) as conn:
+        if session_id is None and visitor_id is None:
+            conn.execute("DELETE FROM chats")
+        elif session_id is not None and visitor_id is None:
             conn.execute("DELETE FROM chats WHERE session_id = ?", (session_id,))
+        elif session_id is None and visitor_id is not None:
+            conn.execute("DELETE FROM chats WHERE visitor_id = ?", (visitor_id,))
+        else:
+            conn.execute("DELETE FROM chats WHERE session_id = ? AND visitor_id = ?", (session_id, visitor_id))
         conn.commit()
 
 

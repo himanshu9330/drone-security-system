@@ -1,1 +1,0 @@
-"""DroneGuard dashboard tab views."""

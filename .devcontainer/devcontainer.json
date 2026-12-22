@@ -1,0 +1,19 @@
+{
+  "name": "DroneGuard",
+  "image": "mcr.microsoft.com/devcontainers/python:3.11",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "22"
+    }
+  },
+  "forwardPorts": [3000, 8000],
+  "portsAttributes": {
+    "3000": {
+      "label": "DroneGuard Next.js Frontend"
+    },
+    "8000": {
+      "label": "DroneGuard FastAPI Backend"
+    }
+  },
+  "postCreateCommand": "pip install -r requirements.txt && cd frontend && npm ci"
+}

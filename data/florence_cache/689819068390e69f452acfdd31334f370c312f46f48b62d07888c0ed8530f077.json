@@ -1,0 +1,251 @@
+{
+  "key": "689819068390e69f452acfdd31334f370c312f46f48b62d07888c0ed8530f077",
+  "model_id": "florence-community/Florence-2-base",
+  "model_revision": "main",
+  "config_version": "1",
+  "image_size": [
+    474,
+    618
+  ],
+  "tasks_run": [
+    "<OD>",
+    "<MORE_DETAILED_CAPTION>",
+    "<DENSE_REGION_CAPTION>",
+    "<OPEN_VOCABULARY_DETECTION>:backpack",
+    "<OPEN_VOCABULARY_DETECTION>:crowbar",
+    "<OPEN_VOCABULARY_DETECTION>:fire",
+    "<OPEN_VOCABULARY_DETECTION>:smoke"
+  ],
+  "raw_outputs": {
+    "<OD>": {
+      "<OD>": {
+        "bboxes": [
+          [
+            1,
+            1,
+            207,
+            76
+          ],
+          [
+            141,
+            289,
+            372,
+            599
+          ],
+          [
+            2,
+            101,
+            270,
+            273
+          ],
+          [
+            51,
+            169,
+            241,
+            546
+          ],
+          [
+            2,
+            373,
+            106,
+            617
+          ],
+          [
+            1,
+            47,
+            73,
+            229
+          ],
+          [
+            19,
+            40,
+            96,
+            130
+          ],
+          [
+            111,
+            29,
+            168,
+            75
+          ]
+        ],
+        "labels": [
+          "car",
+          "kitchen & dining room table",
+          "motorcycle",
+          "person",
+          "person",
+          "person",
+          "person",
+          "wheel"
+        ]
+      }
+    },
+    "<MORE_DETAILED_CAPTION>": {
+      "<MORE_DETAILED_CAPTION>": "The image is a still from a CCTV footage. It shows a man in a striped shirt and blue jeans standing at a small table on a sidewalk. He appears to be in his late twenties or early thirties and is holding a piece of paper in his hand. He is looking down at the paper with a serious expression on his face. In the background, there are other people and a motorcycle parked on the street. The image is taken from a low angle, looking up at the man and the table."
+    },
+    "<DENSE_REGION_CAPTION>": {
+      "<DENSE_REGION_CAPTION>": {
+        "bboxes": [
+          [
+            51,
+            169,
+            241,
+            546
+          ],
+          [
+            2,
+            101,
+            269,
+            273
+          ],
+          [
+            52,
+            201,
+            231,
+            390
+          ],
+          [
+            1,
+            101,
+            179,
+            274
+          ],
+          [
+            2,
+            373,
+            106,
+            617
+          ],
+          [
+            17,
+            40,
+            136,
+            227
+          ],
+          [
+            1,
+            0,
+            208,
+            76
+          ],
+          [
+            1,
+            47,
+            73,
+            229
+          ],
+          [
+            145,
+            301,
+            305,
+            380
+          ],
+          [
+            18,
+            40,
+            96,
+            131
+          ],
+          [
+            111,
+            29,
+            168,
+            75
+          ],
+          [
+            397,
+            1,
+            449,
+            30
+          ]
+        ],
+        "labels": [
+          "cctv footage of man in striped polo shirt and blue jeans",
+          "CCTV footage of person in striped shirt on motorcycle",
+          "CCTV image of man with black hair and striped shirt",
+          "CCTV still of man on motorcycle in parking lot",
+          "CCTV surveillance photo of woman in white t-shirt and black pants",
+          "CCTV camera footage of woman with blonde hair and yellow vest",
+          "CCTV video of man wearing yellow high visibility vest in parking garage",
+          "person",
+          "book",
+          "person",
+          "wheel",
+          "person"
+        ]
+      }
+    },
+    "ovd": {
+      "backpack": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              20,
+              72,
+              95,
+              129
+            ]
+          ],
+          "bboxes_labels": [
+            "backpack"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "crowbar": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              1,
+              374,
+              106,
+              617
+            ]
+          ],
+          "bboxes_labels": [
+            "crowbar"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "fire": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              50,
+              167,
+              243,
+              549
+            ]
+          ],
+          "bboxes_labels": [
+            "fire"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "smoke": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              0,
+              0,
+              473,
+              617
+            ]
+          ],
+          "bboxes_labels": [
+            "smoke"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      }
+    }
+  },
+  "created_at": "2026-12-22T18:23:10.563194+00:00"
+}

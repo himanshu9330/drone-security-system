@@ -153,7 +153,16 @@ def ask(
     det_text = compose_answer(route, rows, evidence, suggestions=suggestions)
 
     if chat_db:
-        reconcile_facts(session_id, route, rows, evidence, source_chat_id=chat_id, db_path=chat_db)
+        vid = str((context or {}).get("visitor_id") or "")
+        reconcile_facts(
+            session_id,
+            route,
+            rows,
+            evidence,
+            source_chat_id=chat_id,
+            db_path=chat_db,
+            visitor_id=vid,
+        )
         if chat_id:
             maybe_summarize_chat(str(chat_id), db_path=chat_db, llm_fn=llm_fn)
 
@@ -165,7 +174,8 @@ def ask(
     final_text = det_text
 
     if needs_llm and rows:
-        mem_facts = relevant_facts(session_id, effective_q, db_path=chat_db) if chat_db else []
+        vid = str((context or {}).get("visitor_id") or "")
+        mem_facts = relevant_facts(session_id, effective_q, db_path=chat_db, visitor_id=vid) if chat_db else []
         prompt = _build_llm_prompt(rows, effective_q)
         if mem_facts:
             mem_str = "; ".join(f"{f['key']}={f['value']}" for f in mem_facts)

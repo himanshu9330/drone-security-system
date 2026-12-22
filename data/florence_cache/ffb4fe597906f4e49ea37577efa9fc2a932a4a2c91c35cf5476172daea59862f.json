@@ -1,0 +1,244 @@
+{
+  "key": "ffb4fe597906f4e49ea37577efa9fc2a932a4a2c91c35cf5476172daea59862f",
+  "model_id": "florence-community/Florence-2-base",
+  "model_revision": "main",
+  "config_version": "1",
+  "image_size": [
+    474,
+    618
+  ],
+  "tasks_run": [
+    "<OD>",
+    "<MORE_DETAILED_CAPTION>",
+    "<DENSE_REGION_CAPTION>",
+    "<OPEN_VOCABULARY_DETECTION>:backpack",
+    "<OPEN_VOCABULARY_DETECTION>:crowbar",
+    "<OPEN_VOCABULARY_DETECTION>:fire",
+    "<OPEN_VOCABULARY_DETECTION>:smoke"
+  ],
+  "raw_outputs": {
+    "<OD>": {
+      "<OD>": {
+        "bboxes": [
+          [
+            173,
+            298,
+            328,
+            371
+          ],
+          [
+            1,
+            1,
+            202,
+            81
+          ],
+          [
+            135,
+            289,
+            365,
+            599
+          ],
+          [
+            214,
+            66,
+            473,
+            256
+          ],
+          [
+            0,
+            171,
+            196,
+            580
+          ],
+          [
+            295,
+            10,
+            417,
+            233
+          ],
+          [
+            137,
+            8,
+            248,
+            254
+          ],
+          [
+            1,
+            374,
+            116,
+            617
+          ],
+          [
+            1,
+            199,
+            167,
+            385
+          ],
+          [
+            138,
+            34,
+            247,
+            125
+          ]
+        ],
+        "labels": [
+          "book",
+          "car",
+          "kitchen & dining room table",
+          "motorcycle",
+          "person",
+          "person",
+          "person",
+          "person",
+          "polo shirt",
+          "sweater"
+        ]
+      }
+    },
+    "<MORE_DETAILED_CAPTION>": {
+      "<MORE_DETAILED_CAPTION>": "The image is a still from a CCTV footage. It shows three men on a street at night. The man on the left is wearing a striped shirt and blue jeans and is bending over a small table with a piece of paper on it. He appears to be in the middle of a conversation with the other two men.\n\nOn the right side of the image, there is a man sitting on a motorcycle and another man standing next to him. The motorcycle is parked on the street and there are several other motorcycles visible in the background. The street is wet, suggesting that it has recently rained."
+    },
+    "<DENSE_REGION_CAPTION>": {
+      "<DENSE_REGION_CAPTION>": {
+        "bboxes": [
+          [
+            1,
+            172,
+            197,
+            581
+          ],
+          [
+            136,
+            290,
+            365,
+            599
+          ],
+          [
+            212,
+            67,
+            473,
+            256
+          ],
+          [
+            295,
+            10,
+            418,
+            233
+          ],
+          [
+            138,
+            9,
+            249,
+            255
+          ],
+          [
+            2,
+            375,
+            117,
+            617
+          ],
+          [
+            1,
+            2,
+            203,
+            81
+          ],
+          [
+            173,
+            298,
+            328,
+            372
+          ],
+          [
+            111,
+            29,
+            164,
+            77
+          ]
+        ],
+        "labels": [
+          "CCTV footage of man in striped polo shirt and blue jeans",
+          "round glass table with metal legs and green top",
+          "motorcycle accident on street at night",
+          "CCTV image of man on red motorcycle in parking lot",
+          "CCTV still of man walking on street with red shirt and black pants",
+          "CCTV surveillance image of person sitting on bench with cane",
+          "car",
+          "book",
+          "wheel"
+        ]
+      }
+    },
+    "ovd": {
+      "backpack": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              2,
+              439,
+              105,
+              617
+            ]
+          ],
+          "bboxes_labels": [
+            "backpack"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "crowbar": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              1,
+              375,
+              116,
+              617
+            ]
+          ],
+          "bboxes_labels": [
+            "crowbar"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "fire": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              0,
+              0,
+              473,
+              617
+            ]
+          ],
+          "bboxes_labels": [
+            "fire"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "smoke": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              0,
+              0,
+              473,
+              617
+            ]
+          ],
+          "bboxes_labels": [
+            "smoke"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      }
+    }
+  },
+  "created_at": "2026-12-22T20:58:51.890127+00:00"
+}

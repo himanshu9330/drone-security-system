@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 import time
-from typing import Any
+from typing import Any, Optional
 from pydantic import BaseModel, Field
 
 from droneguard.config import RulesConfig, ZonesConfig
@@ -53,8 +54,14 @@ def _store_alerts_with_supersede(
     session_id: str,
     new_alerts: list[Alert],
     all_alerts: list[Alert],
+    rules_config: Optional[RulesConfig] = None,
+    zones_config: Optional[ZonesConfig] = None,
 ) -> None:
-    """Persist new alerts; vehicle_tampering supersedes lower-severity person alerts for the same entity."""
+    """Persist new alerts; supersede lower-severity person alerts and merge repeated zone/rule alerts."""
+    from droneguard.rules import _render_recommendation
+    from droneguard.timeutil import fmt_hhmm, seconds_between
+
+    cooldown = rules_config.alert_cooldown_seconds if rules_config is not None else 0
     tampered_entities = {
         a.entity_id for a in all_alerts if a.rule_id == "vehicle_tampering" and a.entity_id
     }
@@ -76,6 +83,49 @@ def _store_alerts_with_supersede(
                 for a in all_alerts
                 if not (a.entity_id == alert.entity_id and a.rule_id in _TAMPER_SUPPRESSED_RULES)
             ]
+
+        if (
+            cooldown > 0
+            and alert.rule_id in {"night_person", "loitering", "restricted_zone", "person_near_vehicle"}
+        ):
+            existing_idx = next(
+                (
+                    i
+                    for i in range(len(all_alerts) - 1, -1, -1)
+                    if all_alerts[i].rule_id == alert.rule_id
+                    and (all_alerts[i].zone or "") == (alert.zone or "")
+                    and abs(seconds_between(all_alerts[i].ts, alert.ts)) <= cooldown
+                ),
+                None,
+            )
+            if existing_idx is not None:
+                prev = all_alerts[existing_idx]
+                merged_frames = list(prev.frame_ids)
+                for fid in alert.frame_ids:
+                    if fid not in merged_frames:
+                        merged_frames.append(fid)
+                start_t = prev.ts.split("T")[-1][:8] if "T" in prev.ts else fmt_hhmm(prev.ts)
+                end_t = alert.ts.split("T")[-1][:8] if "T" in alert.ts else fmt_hhmm(alert.ts)
+                merged_msg = prev.message
+                if start_t and end_t and start_t != end_t:
+                    base_msg = re.sub(
+                        r",?\s*\d{2}:\d{2}(?::\d{2})?(?:[–-]\d{2}:\d{2}(?::\d{2})?)?\.?$",
+                        "",
+                        prev.message,
+                    )
+                    merged_msg = f"{base_msg}, {start_t}–{end_t}."
+                merged = prev.model_copy(update={"frame_ids": merged_frames, "message": merged_msg})
+                if rules_config is not None and zones_config is not None:
+                    merged = merged.model_copy(
+                        update={"recommendation": _render_recommendation(merged, rules_config, zones_config)}
+                    )
+                all_alerts[existing_idx] = merged
+                conn.execute(
+                    "UPDATE alerts SET frame_ids_json = ?, message = ?, recommendation = ? WHERE alert_id = ?",
+                    (json.dumps(merged.frame_ids), merged.message, merged.recommendation, merged.alert_id),
+                )
+                continue
+
         all_alerts.append(alert)
         conn.execute(
             """
@@ -223,7 +273,14 @@ class IncrementalSessionWriter:
                     "UPDATE frames SET warnings = ? WHERE session_id = ? AND frame_id = ?",
                     (json.dumps(obs.warnings), self.session_id, obs.frame_id),
                 )
-            _store_alerts_with_supersede(self.conn, self.session_id, new_alerts, self.all_alerts)
+            _store_alerts_with_supersede(
+                self.conn,
+                self.session_id,
+                new_alerts,
+                self.all_alerts,
+                rules_config=self.rules_config,
+                zones_config=self.zones_config,
+            )
             self.t_db_s += time.perf_counter() - t_db2
         self.frames_written += 1
 
@@ -422,7 +479,14 @@ def process_observations(
                     "UPDATE frames SET warnings = ? WHERE session_id = ? AND frame_id = ?",
                     (json.dumps(obs.warnings), session_id, obs.frame_id),
                 )
-            _store_alerts_with_supersede(conn, session_id, new_alerts, all_alerts)
+            _store_alerts_with_supersede(
+                conn,
+                session_id,
+                new_alerts,
+                all_alerts,
+                rules_config=rules_config,
+                zones_config=zones_config,
+            )
             t_db_s += time.perf_counter() - t_db2
 
     t_fin0 = time.perf_counter()

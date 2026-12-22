@@ -72,19 +72,28 @@ def reconcile_facts(
     evidence: list[str],
     source_chat_id: str | None = None,
     db_path: str | Path = DEFAULT_CHAT_DB_PATH,
+    visitor_id: str = "",
 ) -> None:
     """Upsert fresh facts from rows, or delete stale facts if fresh rows contradict them."""
     if rows:
         for f in extract_facts_from_rows(route, rows, evidence):
-            upsert_fact(session_id, f["key"], f["value"], f["evidence"], source_chat_id, db_path=db_path)
+            upsert_fact(
+                session_id,
+                f["key"],
+                f["value"],
+                f["evidence"],
+                source_chat_id,
+                db_path=db_path,
+                visitor_id=visitor_id,
+            )
         return
 
     labels = route.slots.get("labels") or []
     if labels:
         lbl = labels[0]
-        for existing in list_facts(session_id, db_path=db_path):
+        for existing in list_facts(session_id, db_path=db_path, visitor_id=visitor_id):
             if existing["key"] in {f"first_{lbl}_seen", f"count_{lbl}"}:
-                delete_fact(int(existing["id"]), db_path=db_path)
+                delete_fact(int(existing["id"]), db_path=db_path, visitor_id=visitor_id)
 
 
 def relevant_facts(
@@ -92,10 +101,11 @@ def relevant_facts(
     question: str,
     db_path: str | Path = DEFAULT_CHAT_DB_PATH,
     limit: int = 5,
+    visitor_id: str = "",
 ) -> list[dict[str, Any]]:
     """Return up to 5 session facts ranked by keyword overlap with question."""
     q_words = set(re.findall(r"[a-z0-9_]+", question.lower()))
-    facts = list_facts(session_id, db_path=db_path)
+    facts = list_facts(session_id, db_path=db_path, visitor_id=visitor_id)
     scored: list[tuple[int, dict[str, Any]]] = []
     for f in facts:
         f_words = set(re.findall(r"[a-z0-9_]+", f"{f['key']} {f['value']}".lower()))

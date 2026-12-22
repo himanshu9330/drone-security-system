@@ -62,6 +62,7 @@ class VideoJob:
 
 
 _JOBS_LOCK = threading.Lock()
+_JOB_EXEC_LOCK = threading.Lock()
 _JOBS: dict[str, VideoJob] = {}
 _FILE_HASH_CACHE: dict[tuple[str, str], str] = {}
 
@@ -205,12 +206,52 @@ def _run_job(
     vlm_override: Any,
     cleanup_video_file: bool,
 ) -> None:
+    with _JOBS_LOCK:
+        job.stage = "Queued"
+    with _JOB_EXEC_LOCK:
+        if job.cancel_event.is_set():
+            with _JOBS_LOCK:
+                job.status = "cancelled"
+                job.stage = "Cancelled"
+            if cleanup_video_file and video_path.exists():
+                video_path.unlink(missing_ok=True)
+            return
+        _run_job_locked(
+            job,
+            video_path,
+            save_upload_s,
+            video_start,
+            fps,
+            max_frames,
+            zones_path,
+            rules_path,
+            frames_root,
+            cache_dir,
+            vlm_override,
+            cleanup_video_file,
+        )
+
+
+def _run_job_locked(
+    job: VideoJob,
+    video_path: Path,
+    save_upload_s: float,
+    video_start: str,
+    fps: float,
+    max_frames: int,
+    zones_path: str,
+    rules_path: str,
+    frames_root: Path,
+    cache_dir: Path,
+    vlm_override: Any,
+    cleanup_video_file: bool,
+) -> None:
     load_env_file(".env", override=True)
     t_job0 = time.perf_counter()
     try:
         with _JOBS_LOCK:
             job.status = "running"
-            job.stage = "Extracting frames"
+            job.stage = "Sampling frames"
 
         zones_cfg = load_zones_config(zones_path)
         override_path = None if str(rules_path).replace("\\", "/") == "config/rules.yaml" else rules_path
@@ -239,7 +280,7 @@ def _run_job(
 
         with _JOBS_LOCK:
             job.total_frames = len(sampled)
-            job.stage = f"Analyzing frame 0 of {len(sampled)}" if sampled else "Building report"
+            job.stage = f"Analysing frame 0 of {len(sampled)}" if sampled else "Applying rules"
 
         start_dt = parse_ts(video_start)
         timestamps = [format_ts(start_dt + timedelta(seconds=f.t_seconds)) for f in sampled]
@@ -270,7 +311,7 @@ def _run_job(
                             job.stage = "Cancelled"
                         break
                     with _JOBS_LOCK:
-                        job.stage = f"Analyzing frame {idx_f} of {len(sampled)}"
+                        job.stage = f"Analysing frame {idx_f} of {len(sampled)} (basic)"
                     obs = map_frame(
                         fs,
                         session_id=job.session_id,
@@ -316,7 +357,7 @@ def _run_job(
                                 job.stage = "Cancelled"
                             break
                         with _JOBS_LOCK:
-                            job.stage = f"Analyzing frame {idx_f} of {len(sampled)}"
+                            job.stage = f"Analysing frame {idx_f} of {len(sampled)}"
                         try:
                             res, det_boxes, call_s = fut.result()
                         except Exception as exc:
@@ -353,7 +394,7 @@ def _run_job(
 
             with _JOBS_LOCK:
                 if job.status != "cancelled":
-                    job.stage = "Building report"
+                    job.stage = "Applying rules"
             writer.finalize()
         finally:
             conn.close()
@@ -375,7 +416,7 @@ def _run_job(
             job.timings = timings
             if job.status != "cancelled":
                 job.status = "done"
-                job.stage = "Complete"
+                job.stage = "Done"
                 if vlm_calls == 0 or vlm_failures < vlm_calls:
                     _FILE_HASH_CACHE[(job.video_sha256, job.mode)] = job.job_id
     except Exception as exc:

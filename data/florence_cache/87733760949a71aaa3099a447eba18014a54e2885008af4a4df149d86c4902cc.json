@@ -1,0 +1,237 @@
+{
+  "key": "87733760949a71aaa3099a447eba18014a54e2885008af4a4df149d86c4902cc",
+  "model_id": "florence-community/Florence-2-base",
+  "model_revision": "main",
+  "config_version": "1",
+  "image_size": [
+    474,
+    618
+  ],
+  "tasks_run": [
+    "<OD>",
+    "<MORE_DETAILED_CAPTION>",
+    "<DENSE_REGION_CAPTION>",
+    "<OPEN_VOCABULARY_DETECTION>:backpack",
+    "<OPEN_VOCABULARY_DETECTION>:crowbar",
+    "<OPEN_VOCABULARY_DETECTION>:fire",
+    "<OPEN_VOCABULARY_DETECTION>:smoke"
+  ],
+  "raw_outputs": {
+    "<OD>": {
+      "<OD>": {
+        "bboxes": [
+          [
+            0,
+            0,
+            201,
+            81
+          ],
+          [
+            136,
+            289,
+            364,
+            599
+          ],
+          [
+            229,
+            64,
+            473,
+            256
+          ],
+          [
+            0,
+            164,
+            198,
+            546
+          ],
+          [
+            323,
+            9,
+            471,
+            269
+          ],
+          [
+            137,
+            13,
+            255,
+            255
+          ],
+          [
+            1,
+            370,
+            110,
+            617
+          ],
+          [
+            1,
+            200,
+            158,
+            388
+          ],
+          [
+            109,
+            28,
+            166,
+            78
+          ]
+        ],
+        "labels": [
+          "car",
+          "kitchen & dining room table",
+          "motorcycle",
+          "person",
+          "person",
+          "person",
+          "person",
+          "polo shirt",
+          "wheel"
+        ]
+      }
+    },
+    "<MORE_DETAILED_CAPTION>": {
+      "<MORE_DETAILED_CAPTION>": "The image is a still from a CCTV footage of a street scene. It shows a man in a striped shirt and blue jeans standing at a small table with a piece of paper on it. He appears to be in the middle of a conversation with another man who is standing next to him. The man in the striped shirt is holding the paper and seems to be explaining something to the other man. There is a motorcycle parked on the side of the street and a car parked in the background. The image is taken from a low angle, looking up at the man in striped shirt."
+    },
+    "<DENSE_REGION_CAPTION>": {
+      "<DENSE_REGION_CAPTION>": {
+        "bboxes": [
+          [
+            1,
+            164,
+            199,
+            546
+          ],
+          [
+            136,
+            289,
+            364,
+            599
+          ],
+          [
+            229,
+            64,
+            473,
+            256
+          ],
+          [
+            323,
+            9,
+            471,
+            269
+          ],
+          [
+            137,
+            13,
+            255,
+            255
+          ],
+          [
+            1,
+            370,
+            110,
+            617
+          ],
+          [
+            0,
+            0,
+            201,
+            81
+          ],
+          [
+            109,
+            28,
+            166,
+            78
+          ],
+          [
+            397,
+            2,
+            422,
+            29
+          ]
+        ],
+        "labels": [
+          "CCTV footage of man in striped polo shirt and blue jeans",
+          "round glass table with metal base and green top",
+          "motorcycle accident on street at night",
+          "CCTV image of man on motorcycle at night",
+          "CCTV still of man walking on street with red shirt and black pants",
+          "CCTV surveillance image of person in white shirt and striped pants",
+          "car",
+          "wheel",
+          "person"
+        ]
+      }
+    },
+    "ovd": {
+      "backpack": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              2,
+              439,
+              110,
+              617
+            ]
+          ],
+          "bboxes_labels": [
+            "backpack"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "crowbar": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              1,
+              371,
+              111,
+              617
+            ]
+          ],
+          "bboxes_labels": [
+            "crowbar"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "fire": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              0,
+              0,
+              473,
+              617
+            ]
+          ],
+          "bboxes_labels": [
+            "fire"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "smoke": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              0,
+              0,
+              473,
+              617
+            ]
+          ],
+          "bboxes_labels": [
+            "smoke"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      }
+    }
+  },
+  "created_at": "2026-12-22T20:56:49.234764+00:00"
+}

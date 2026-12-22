@@ -77,11 +77,17 @@ def _build_facts(conn: sqlite3.Connection, session_id: str) -> dict[str, Any]:
 
     acts_by_ent: dict[str, list[str]] = {}
     descs_by_ent: dict[str, str] = {}
+    zones_by_ent: dict[str, list[str]] = {}
     animals: list[str] = []
     for d in dets:
         eid = d.get("entity_id") or d.get("label")
         if d.get("activity"):
             acts_by_ent.setdefault(str(eid), []).append(str(d["activity"]))
+        if d.get("zone") and str(d["zone"]).lower() not in {"unknown", "monitored_area", "monitoring_position"}:
+            z_clean = str(d["zone"]).replace("_", " ")
+            z_list = zones_by_ent.setdefault(str(eid), [])
+            if z_clean not in z_list:
+                z_list.append(z_clean)
         if d.get("description") and str(eid) not in descs_by_ent:
             descs_by_ent[str(eid)] = str(d["description"])
         if d.get("label") == "animal":
@@ -97,6 +103,7 @@ def _build_facts(conn: sqlite3.Connection, session_id: str) -> dict[str, Any]:
             {
                 "label": ent["label"],
                 "description": desc,
+                "zones": zones_by_ent.get(eid, []),
                 "first_seen": fmt_hhmm(ent["first_seen"]),
                 "last_seen": fmt_hhmm(ent["last_seen"]),
                 "activities": _collapse_activities(acts_by_ent.get(eid, [])),
@@ -126,6 +133,24 @@ def _build_facts(conn: sqlite3.Connection, session_id: str) -> dict[str, Any]:
     }
 
 
+def _clean_entity_desc(lbl: str, desc: str) -> str:
+    cleaned = " ".join((desc or "").strip().split())
+    cleaned = re.sub(
+        r"^(?:the image is )?(?:a )?(?:black and white |grayscale |monochrome )?(?:photograph|photo|image) of\s+",
+        "",
+        cleaned,
+        flags=re.IGNORECASE,
+    )
+    if lbl == "person":
+        cleaned = re.sub(
+            r"^(?:a\s+)?(?:person|man|woman|pedestrian|individual)\s+(?:in\s+)?",
+            "",
+            cleaned,
+            flags=re.IGNORECASE,
+        )
+    return cleaned.strip(" ,.;:-")
+
+
 def _deterministic_summary_from_facts(facts: dict[str, Any]) -> str:
     frame_count = int(facts["frame_count"])
     if frame_count == 0:
@@ -136,31 +161,56 @@ def _deterministic_summary_from_facts(facts: dict[str, Any]) -> str:
     light = str(facts["lighting"])
     light_word = f"{light} " if light != "unknown" else ""
 
+    first_time = ""
+    if facts["entities"]:
+        first_time = str(facts["entities"][0].get("first_seen") or "")
+    elif facts["alerts"]:
+        first_time = str(facts["alerts"][0].get("time") or "")
+    when_clause = f" at {first_time}" if first_time else ""
+
     if windows > 1:
         lead = f"Across {windows} monitoring windows, the drone logged {frame_count} frames"
     elif dur_s < 120.0:
         sec_n = int(round(dur_s))
-        lead = f"In a {sec_n}-second {light_word}clip, the drone logged {frame_count} frames"
+        lead = f"In a {sec_n}-second {light_word}clip{when_clause}, the drone logged {frame_count} frames"
     else:
         min_n = max(1, round(dur_s / 60.0))
-        lead = f"In a {min_n}-minute {light_word}session, the drone logged {frame_count} frames"
+        lead = f"In a {min_n}-minute {light_word}session{when_clause}, the drone logged {frame_count} frames"
 
+    # Summarize unique subjects (who, where, what) without raw caption duplication
     ent_phrases: list[str] = []
-    for ent in facts["entities"][:3]:
+    seen_subjects: set[str] = set()
+    for ent in facts["entities"]:
         lbl = str(ent["label"])
-        desc = str(ent["description"]).strip()
-        if lbl == "person" and desc:
-            subj = f"a person in {desc}"
-        elif desc:
-            subj = f"a {desc} {lbl}" if lbl not in desc.lower() else f"a {desc}"
+        desc = _clean_entity_desc(lbl, str(ent.get("description") or ""))
+        acts = [a for a in (ent.get("activities") or []) if a]
+        zones = [z for z in (ent.get("zones") or []) if z]
+        if lbl == "person":
+            subj = f"a person ({desc})" if desc and len(desc) < 40 else "a person"
+        elif lbl in {"car", "truck", "bus", "motorcycle"} and (
+            not desc or "door" in desc.lower() or "handle" in desc.lower() or len(desc) >= 28
+        ):
+            subj = f"a {lbl}"
+        elif desc and lbl not in desc.lower():
+            subj = f"a {desc} {lbl}"
+        elif desc and len(desc) < 32:
+            subj = f"a {desc}"
         else:
             subj = f"a {lbl}"
-        acts = ent.get("activities") or []
         if acts:
-            subj += f" ({' -> '.join(acts)})"
-        ent_phrases.append(subj)
+            if lbl in {"car", "truck", "bus", "motorcycle"} and acts == ["parked"]:
+                subj = f"a parked {lbl}"
+            else:
+                subj += f" {' and '.join(acts[:2])}"
+        if zones:
+            subj += f" in {zones[0]}"
+        if subj not in seen_subjects:
+            seen_subjects.add(subj)
+            ent_phrases.append(subj)
+        if len(ent_phrases) >= 3:
+            break
 
-    ent_clause = f" featuring {', '.join(ent_phrases)}" if ent_phrases else ""
+    ent_clause = f" showing {', '.join(ent_phrases)}" if ent_phrases else ""
 
     total_alerts = int(facts["alert_count"])
     ac = facts["alert_counts"]

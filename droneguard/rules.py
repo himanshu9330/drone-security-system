@@ -72,7 +72,13 @@ def _render_recommendation(
         first_frame=first_frame,
         last_frame=last_frame,
     )
-    return tmpl.format_map(ctx)
+    rendered = tmpl.format_map(ctx)
+    if first_frame and first_frame == last_frame:
+        rendered = rendered.replace(f"frames {first_frame}-{last_frame}", f"frame {first_frame}")
+        rendered = rendered.replace(f"{first_frame}-{last_frame}", first_frame)
+    elif first_frame and last_frame and first_frame != last_frame:
+        rendered = rendered.replace(f"{first_frame}-{last_frame}", f"{first_frame}–{last_frame}")
+    return rendered
 
 
 def _next_alert(

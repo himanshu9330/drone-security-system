@@ -18,3 +18,5 @@ data/chat.db
 data/chat.db-*
 data/demo.db-*
 data/vlm_cache_probe/
+data/app_state.db*
+data/uploads/

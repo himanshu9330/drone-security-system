@@ -1,0 +1,230 @@
+{
+  "key": "69f85b31eea3f10580d551b9f67952837abc6b163bdb883f656c5e2fbaa52799",
+  "model_id": "florence-community/Florence-2-base",
+  "model_revision": "main",
+  "config_version": "1",
+  "image_size": [
+    474,
+    618
+  ],
+  "tasks_run": [
+    "<OD>",
+    "<MORE_DETAILED_CAPTION>",
+    "<DENSE_REGION_CAPTION>",
+    "<OPEN_VOCABULARY_DETECTION>:backpack",
+    "<OPEN_VOCABULARY_DETECTION>:crowbar",
+    "<OPEN_VOCABULARY_DETECTION>:fire",
+    "<OPEN_VOCABULARY_DETECTION>:smoke"
+  ],
+  "raw_outputs": {
+    "<OD>": {
+      "<OD>": {
+        "bboxes": [
+          [
+            1,
+            2,
+            203,
+            81
+          ],
+          [
+            134,
+            290,
+            364,
+            600
+          ],
+          [
+            148,
+            81,
+            473,
+            261
+          ],
+          [
+            27,
+            167,
+            195,
+            546
+          ],
+          [
+            245,
+            26,
+            375,
+            280
+          ],
+          [
+            162,
+            18,
+            282,
+            222
+          ],
+          [
+            1,
+            369,
+            104,
+            617
+          ],
+          [
+            396,
+            2,
+            433,
+            31
+          ]
+        ],
+        "labels": [
+          "car",
+          "kitchen & dining room table",
+          "motorcycle",
+          "person",
+          "person",
+          "person",
+          "person",
+          "person"
+        ]
+      }
+    },
+    "<MORE_DETAILED_CAPTION>": {
+      "<MORE_DETAILED_CAPTION>": "The image is a still from a CCTV footage of a street scene. It shows a man in a striped shirt and blue jeans standing in front of a small table with a piece of paper on it. He appears to be in distress, with his head in his hands and his eyes closed. Behind him, there are two other people, one wearing a pink shirt and the other wearing a yellow vest, who are sitting on a motorcycle. The motorcycle is parked on the side of the street and there is a car parked in the background. The image appears to have been taken at night."
+    },
+    "<DENSE_REGION_CAPTION>": {
+      "<DENSE_REGION_CAPTION>": {
+        "bboxes": [
+          [
+            134,
+            290,
+            365,
+            600
+          ],
+          [
+            27,
+            167,
+            195,
+            546
+          ],
+          [
+            149,
+            81,
+            473,
+            261
+          ],
+          [
+            245,
+            26,
+            376,
+            280
+          ],
+          [
+            2,
+            369,
+            105,
+            617
+          ],
+          [
+            163,
+            18,
+            283,
+            222
+          ],
+          [
+            1,
+            2,
+            203,
+            81
+          ],
+          [
+            136,
+            301,
+            298,
+            375
+          ],
+          [
+            397,
+            2,
+            433,
+            31
+          ]
+        ],
+        "labels": [
+          "round table with green top and metal base",
+          "CCTV footage of man in striped shirt on street",
+          "motorcycle accident on street at night",
+          "CCTV image of man wearing reflective vest on motorcycle",
+          "CCTV still of person sitting on chair with cane",
+          "CCTV surveillance image of woman in pink sweater and black pants",
+          "car",
+          "book",
+          "person"
+        ]
+      }
+    },
+    "ovd": {
+      "backpack": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              2,
+              439,
+              104,
+              617
+            ]
+          ],
+          "bboxes_labels": [
+            "backpack"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "crowbar": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              1,
+              369,
+              105,
+              617
+            ]
+          ],
+          "bboxes_labels": [
+            "crowbar"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "fire": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              0,
+              0,
+              473,
+              617
+            ]
+          ],
+          "bboxes_labels": [
+            "fire"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "smoke": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              0,
+              0,
+              473,
+              617
+            ]
+          ],
+          "bboxes_labels": [
+            "smoke"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      }
+    }
+  },
+  "created_at": "2026-12-22T18:25:44.139458+00:00"
+}

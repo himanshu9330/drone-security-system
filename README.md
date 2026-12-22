@@ -19,30 +19,53 @@
                            +--------------------------+     +---------------------+
                                                             | SQLite + FTS5       |
 +--------------------+     +--------------------------+     | (db.py / pipeline)  |
-| Streamlit UI       | <-- | queries.py               | <-- +---------------------+
-| (app.py, ui/)      |     | agent/ & summary.py      |
+| Next.js Frontend   | <-- | FastAPI Backend          | <-- +---------------------+
+| (frontend/)        |     | (backend/)               |
 +--------------------+     +--------------------------+
 ```
 
 - **Local Florence-2 Perception (`droneguard/video/florence.py`, `florence_parse.py`, `config/florence.yaml`, `config/florence_vocab.yaml`)**: Runs `<OD>` and `<MORE_DETAILED_CAPTION>` on every frame, triggering `<DENSE_REGION_CAPTION>` and `<OPEN_VOCABULARY_DETECTION>` only when a person or hazard/tool keyword appears. Disk cache (`data/florence_cache/`) stores raw task outputs so `--replay` runs offline without `torch`.
 - **Deterministic Core (`events.py`, `rules.py`, `pipeline.py`, `db.py`, `queries.py`)**: IoU box linking across frames, entity merging, deterministic rule evaluation (`vehicle_tampering`, `night_person`, `loitering`, `restricted_zone`, `fire_smoke_hazard`, `low_battery`, `altitude_violation`, `repeated_vehicle_entry`), and SQLite + FTS5 indexing.
 - **Grounded Q&A & Summary (`droneguard/agent/`, `summary.py`, `chat_store.py`)**: Deterministic intent routing + SQLite queries + persistent per-session chat & facts in `data/chat.db`. Cloud LLM rephrasing is off by default.
-- **Streamlit UI (`app.py`, `ui/`)**: Pure-black Streamlit-native UI with 3 tabs (**Summary**, **Evidence**, **Ask**).
+- **FastAPI Backend (`backend/`)**: Exposes `/health`, `/sessions`, `/sessions/{id}/*`, `/frames/{session}/{frame}/image`, `/alerts/{id}/ack`, `/uploads/video`, `/jobs/{id}/events` (SSE), `/uploads/scenario`, `/sessions/{id}/ask`, and chat/fact endpoints.
+- **Next.js Frontend (`frontend/`)**: Night-guard investigation desk with interactive incident timeline, SVG bounding-box frame viewer, keyboard navigation (`←` `→` `Space`), activity log, simulated telemetry charts, grounded Ask drawer, and drag-and-drop upload.
 
 ## Setup
 
-### 1. Dashboard / Replay / CI (lightweight, no `torch`)
+### 1. Backend & Core (lightweight, no `torch`)
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
 
-### 2. Local Video Perception with Florence-2-base
+### 2. Local Video Perception with Florence-2-base (optional for live video)
 ```powershell
 pip install -r requirements-florence.txt
 ```
 Set `VLM_BACKEND=florence` (default). Cloud backends (`openrouter`, `gemini`) remain selectable via `VLM_BACKEND` if needed.
+
+### 3. Frontend
+```powershell
+cd frontend
+npm ci
+```
+
+## Running Locally
+
+Start both the FastAPI backend (port `8000`) and the Next.js frontend (port `3000`) with one command:
+
+```powershell
+python scripts/dev.py
+```
+
+Open `http://localhost:3000` (or `http://localhost:3000/styleguide` for the design system). See [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) for the 2-minute walkthrough.
+
+## Deployment (Vercel Hosted Demo)
+
+- Deploy `frontend/` on **Vercel** with:
+  - `NEXT_PUBLIC_API_URL` pointing to a hosted read-only FastAPI instance serving `data/demo.db` + `data/frames/`
+  - `NEXT_PUBLIC_DEMO_MODE=true` so the **Upload** button is disabled and clearly labelled `Upload (local only)` (local Florence-2 perception requires a machine capable of holding the model).
 
 ## Rebuilding `data/demo.db` & Running Tests
 
@@ -50,15 +73,16 @@ Set `VLM_BACKEND=florence` (default). Cloud backends (`openrouter`, `gemini`) re
 # Rebuild demo.db from replay cache (offline) or pass --live with original videos
 python scripts/build_demo_db.py
 
-# Run full test suite (uses fake backends; requires no torch or network)
+# Backend + core tests (uses fake backends; requires no torch or network)
 pytest -q
 python tests/eval_questions.py
-```
 
-## Deployment (Streamlit Community Cloud)
-- Streamlit Community Cloud installs `requirements.txt` (no `torch` or `transformers`) and serves the prebuilt `data/demo.db` + `data/frames/` cleanly.
-- Live video upload in the sidebar is a **local feature** when `torch` + `transformers` (`requirements-florence.txt`) are installed; on Streamlit Cloud, users explore the prebuilt demo sessions.
-- CI (`.github/workflows/ci.yml`) installs `requirements.txt` (cached by `requirements.txt` hash) and runs `pytest -v` using fake backends.
+# Frontend lint, production build, and Playwright E2E tests
+cd frontend
+npm run lint
+npm run build
+npx playwright test
+```
 
 ## Known Limitations
 - **CPU latency**: `Florence-2-base` on CPU (`float32`, `num_beams=3`) averages ~46 s/frame on triggered frames; CUDA `float16` is used automatically when a GPU is available.

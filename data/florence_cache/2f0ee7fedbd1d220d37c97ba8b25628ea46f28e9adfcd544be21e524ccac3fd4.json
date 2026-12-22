@@ -1,0 +1,202 @@
+{
+  "key": "2f0ee7fedbd1d220d37c97ba8b25628ea46f28e9adfcd544be21e524ccac3fd4",
+  "model_id": "florence-community/Florence-2-base",
+  "model_revision": "main",
+  "config_version": "1",
+  "image_size": [
+    462,
+    748
+  ],
+  "tasks_run": [
+    "<OD>",
+    "<MORE_DETAILED_CAPTION>",
+    "<DENSE_REGION_CAPTION>",
+    "<OPEN_VOCABULARY_DETECTION>:backpack",
+    "<OPEN_VOCABULARY_DETECTION>:crowbar",
+    "<OPEN_VOCABULARY_DETECTION>:fire",
+    "<OPEN_VOCABULARY_DETECTION>:smoke"
+  ],
+  "raw_outputs": {
+    "<OD>": {
+      "<OD>": {
+        "bboxes": [
+          [
+            111,
+            477,
+            218,
+            561
+          ],
+          [
+            263,
+            423,
+            461,
+            746
+          ],
+          [
+            322,
+            618,
+            337,
+            645
+          ],
+          [
+            111,
+            450,
+            259,
+            707
+          ],
+          [
+            130,
+            25,
+            181,
+            223
+          ],
+          [
+            212,
+            79,
+            235,
+            164
+          ]
+        ],
+        "labels": [
+          "backpack",
+          "car",
+          "door handle",
+          "person",
+          "street light",
+          "street light"
+        ]
+      }
+    },
+    "<MORE_DETAILED_CAPTION>": {
+      "<MORE_DETAILED_CAPTION>": "The image is a black and white photograph of a street at night. The street is lined with buildings on both sides and there are street lamps on the left and right sides of the street. In the center of the image, there is a person walking on the sidewalk with their back to the camera. The person is wearing a backpack and appears to be walking towards a car parked on the right side of the road. The image is taken from a low angle, looking down the street towards the person."
+    },
+    "<DENSE_REGION_CAPTION>": {
+      "<DENSE_REGION_CAPTION>": {
+        "bboxes": [
+          [
+            263,
+            423,
+            461,
+            746
+          ],
+          [
+            112,
+            449,
+            260,
+            707
+          ],
+          [
+            130,
+            25,
+            181,
+            222
+          ],
+          [
+            112,
+            476,
+            217,
+            559
+          ],
+          [
+            212,
+            78,
+            236,
+            164
+          ],
+          [
+            267,
+            556,
+            289,
+            636
+          ],
+          [
+            149,
+            103,
+            156,
+            110
+          ]
+        ],
+        "labels": [
+          "black and white photo of car door handle",
+          "person walking on sidewalk with backpack and water bottle",
+          "street light",
+          "backpack",
+          "street light",
+          "wheel",
+          "street light"
+        ]
+      }
+    },
+    "ovd": {
+      "backpack": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              111,
+              477,
+              218,
+              561
+            ]
+          ],
+          "bboxes_labels": [
+            "backpack"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "crowbar": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              263,
+              423,
+              461,
+              746
+            ]
+          ],
+          "bboxes_labels": [
+            "crowbar"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "fire": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              261,
+              423,
+              461,
+              746
+            ]
+          ],
+          "bboxes_labels": [
+            "fire"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "smoke": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              109,
+              447,
+              264,
+              746
+            ]
+          ],
+          "bboxes_labels": [
+            "smoke"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      }
+    }
+  },
+  "created_at": "2026-12-22T18:48:29.150464+00:00"
+}

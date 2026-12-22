@@ -1,0 +1,77 @@
+{
+  "key": "3b644dfc4ffafd41882cb896d8992ac0f2697338aa20f10b89e88b4d9a73efd9",
+  "model_id": "florence-community/Florence-2-base",
+  "model_revision": "main",
+  "config_version": "1",
+  "image_size": [
+    478,
+    622
+  ],
+  "tasks_run": [
+    "<OD>",
+    "<MORE_DETAILED_CAPTION>"
+  ],
+  "raw_outputs": {
+    "<OD>": {
+      "<OD>": {
+        "bboxes": [
+          [
+            193,
+            298,
+            221,
+            328
+          ],
+          [
+            342,
+            320,
+            363,
+            346
+          ],
+          [
+            451,
+            354,
+            475,
+            374
+          ],
+          [
+            323,
+            320,
+            343,
+            341
+          ],
+          [
+            405,
+            337,
+            428,
+            352
+          ],
+          [
+            382,
+            334,
+            399,
+            352
+          ],
+          [
+            188,
+            247,
+            244,
+            329
+          ]
+        ],
+        "labels": [
+          "flowerpot",
+          "flowerpot",
+          "flowerpot",
+          "flowerpot",
+          "flowerpot",
+          "flowerpot",
+          "houseplant"
+        ]
+      }
+    },
+    "<MORE_DETAILED_CAPTION>": {
+      "<MORE_DETAILED_CAPTION>": "The image is a black and white aerial view of a backyard at night. The backyard appears to be in a residential area, as there is a wooden fence on the left side of the image and a small garden on the right side. The garden is filled with various plants and shrubs, and there are several potted plants scattered throughout. In the center of the garden, there are two white trash cans and a white trash can. The ground is covered in dirt and debris, and a hose can be seen in the bottom right corner. The image is taken from a low angle, looking down on the garden."
+    }
+  },
+  "created_at": "2026-12-22T12:28:45.569257+00:00"
+}

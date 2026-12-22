@@ -1,0 +1,70 @@
+{
+  "key": "708a29e63b9960420de0694ce45daaee528dab3cda776560c5258386de900658",
+  "model_id": "florence-community/Florence-2-base",
+  "model_revision": "main",
+  "config_version": "1",
+  "image_size": [
+    478,
+    622
+  ],
+  "tasks_run": [
+    "<OD>",
+    "<MORE_DETAILED_CAPTION>"
+  ],
+  "raw_outputs": {
+    "<OD>": {
+      "<OD>": {
+        "bboxes": [
+          [
+            211,
+            300,
+            238,
+            329
+          ],
+          [
+            361,
+            323,
+            382,
+            347
+          ],
+          [
+            342,
+            320,
+            362,
+            339
+          ],
+          [
+            425,
+            337,
+            447,
+            352
+          ],
+          [
+            401,
+            334,
+            418,
+            352
+          ],
+          [
+            208,
+            269,
+            263,
+            330
+          ]
+        ],
+        "labels": [
+          "flowerpot",
+          "flowerpot",
+          "flowerpot",
+          "flowerpot",
+          "flowerpot",
+          "houseplant"
+        ]
+      }
+    },
+    "<MORE_DETAILED_CAPTION>": {
+      "<MORE_DETAILED_CAPTION>": "The image is a black and white photograph of a tiled floor in a garden at night. The floor is made up of small squares of different sizes and colors, creating a mosaic-like pattern. On the right side of the image, there is a small white trash can and a few potted plants scattered around the floor. The background is dark, and there are a few trees and bushes visible in the distance. The image appears to be taken from a low angle, looking down on the floor and the trash can."
+    }
+  },
+  "created_at": "2026-12-22T12:33:47.232170+00:00"
+}

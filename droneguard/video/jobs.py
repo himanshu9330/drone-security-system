@@ -36,6 +36,7 @@ from droneguard.video.vlm import (
     VlmResult,
     clean_env_value,
     create_vlm_client,
+    florence_available,
     load_env_file,
 )
 
@@ -288,17 +289,20 @@ def _run_job(
                 if vlm_override is not None:
                     vlm = vlm_override
                 else:
-                    vlm = create_vlm_client(cache_dir=cache_dir, timeout_s=20.0, max_retries=1)
+                    vlm = create_vlm_client(zones_config=zones_cfg, timeout_s=20.0, max_retries=1)
 
                 def _call_one(frame: SampledFrame) -> tuple[VlmResult, list[Any], float]:
                     user_text = build_user_text(zones_cfg, [], frame.t_seconds)
                     t0 = time.perf_counter()
                     res = vlm.describe(frame.jpeg_bytes, SYSTEM_PROMPT, user_text)
-                    det = detect_objects_in_frame(frame.jpeg_bytes) if vlm_override is None else []
+                    use_yolo = vlm_override is None and type(vlm).__name__ not in {"FlorenceVlm"}
+                    det = detect_objects_in_frame(frame.jpeg_bytes) if use_yolo else []
                     return res, det, (time.perf_counter() - t0)
 
+                is_local_florence = type(vlm).__name__ == "FlorenceVlm"
+                workers = 1 if is_local_florence else 3
                 t_pool0 = time.perf_counter()
-                with ThreadPoolExecutor(max_workers=3) as pool:
+                with ThreadPoolExecutor(max_workers=workers) as pool:
                     ordered: list[tuple[SampledFrame, str, Future[tuple[VlmResult, list[Any], float]]]] = [
                         (frame, ts, pool.submit(_call_one, frame))
                         for frame, ts in zip(sampled, timestamps)
@@ -402,11 +406,14 @@ def start_video_job(
 ) -> VideoJob:
     """Validate upload, check sha256 file cache, and launch background processing thread."""
     load_env_file(".env", override=True)
+    backend = clean_env_value(os.environ.get("VLM_BACKEND", "florence")).lower() or "florence"
+    florence_ok = any(florence_available())
     has_key = bool(
         clean_env_value(os.environ.get("OPENROUTER_API_KEY", ""))
         or clean_env_value(os.environ.get("GEMINI_API_KEY", ""))
     )
-    if mode == "basic" or (mode == "auto" and not has_key and vlm_override is None):
+    can_vlm = florence_ok if backend == "florence" else has_key
+    if mode == "basic" or (mode == "auto" and not can_vlm and vlm_override is None):
         resolved_mode = "basic"
     else:
         resolved_mode = "vlm"

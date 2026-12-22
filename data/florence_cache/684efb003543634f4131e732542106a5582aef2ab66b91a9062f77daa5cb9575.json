@@ -1,0 +1,237 @@
+{
+  "key": "684efb003543634f4131e732542106a5582aef2ab66b91a9062f77daa5cb9575",
+  "model_id": "florence-community/Florence-2-base",
+  "model_revision": "main",
+  "config_version": "1",
+  "image_size": [
+    768,
+    426
+  ],
+  "tasks_run": [
+    "<OD>",
+    "<MORE_DETAILED_CAPTION>",
+    "<DENSE_REGION_CAPTION>",
+    "<OPEN_VOCABULARY_DETECTION>:backpack",
+    "<OPEN_VOCABULARY_DETECTION>:crowbar",
+    "<OPEN_VOCABULARY_DETECTION>:fire",
+    "<OPEN_VOCABULARY_DETECTION>:smoke"
+  ],
+  "raw_outputs": {
+    "<OD>": {
+      "<OD>": {
+        "bboxes": [
+          [
+            233,
+            243,
+            676,
+            425
+          ],
+          [
+            138,
+            160,
+            332,
+            273
+          ],
+          [
+            0,
+            336,
+            193,
+            425
+          ],
+          [
+            613,
+            397,
+            648,
+            417
+          ],
+          [
+            485,
+            349,
+            518,
+            368
+          ],
+          [
+            451,
+            336,
+            480,
+            355
+          ],
+          [
+            246,
+            246,
+            269,
+            263
+          ],
+          [
+            172,
+            220,
+            193,
+            236
+          ]
+        ],
+        "labels": [
+          "truck",
+          "truck",
+          "truck",
+          "wheel",
+          "wheel",
+          "wheel",
+          "wheel",
+          "wheel"
+        ]
+      }
+    },
+    "<MORE_DETAILED_CAPTION>": {
+      "<MORE_DETAILED_CAPTION>": "The image shows an aerial view of a residential area covered in snow. There are several fire trucks parked in the lot, including a red fire truck and a white fire truck. The fire trucks are parked in front of a house with a large plume of smoke rising from the roof. The house is surrounded by a fence and there are several firefighters working to extinguish the fire. The sky is overcast and the ground is covered in a thick layer of snow."
+    },
+    "<DENSE_REGION_CAPTION>": {
+      "<DENSE_REGION_CAPTION>": {
+        "bboxes": [
+          [
+            233,
+            243,
+            676,
+            425
+          ],
+          [
+            138,
+            160,
+            332,
+            273
+          ],
+          [
+            359,
+            8,
+            522,
+            119
+          ],
+          [
+            613,
+            397,
+            649,
+            417
+          ],
+          [
+            486,
+            349,
+            518,
+            369
+          ],
+          [
+            451,
+            336,
+            480,
+            355
+          ],
+          [
+            246,
+            246,
+            270,
+            264
+          ],
+          [
+            172,
+            220,
+            193,
+            236
+          ]
+        ],
+        "labels": [
+          "firefighters responding to house fire on snowy street",
+          "fire truck responding to fire on snow-covered street",
+          "snow-covered house with smoke coming out of chimney",
+          "wheel",
+          "wheel",
+          "wheel",
+          "wheel",
+          "wheel"
+        ]
+      }
+    },
+    "ovd": {
+      "backpack": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              577,
+              177,
+              601,
+              202
+            ]
+          ],
+          "bboxes_labels": [
+            "backpack"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "crowbar": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              0,
+              335,
+              194,
+              425
+            ]
+          ],
+          "bboxes_labels": [
+            "crowbar"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "fire": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              233,
+              241,
+              677,
+              425
+            ],
+            [
+              137,
+              158,
+              332,
+              275
+            ]
+          ],
+          "bboxes_labels": [
+            "fire",
+            "fire"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "smoke": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              316,
+              0,
+              766,
+              41
+            ],
+            [
+              317,
+              0,
+              654,
+              41
+            ]
+          ],
+          "bboxes_labels": [
+            "smoke",
+            "smoke"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      }
+    }
+  },
+  "created_at": "2026-12-22T12:45:06.733361+00:00"
+}

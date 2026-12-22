@@ -1,0 +1,171 @@
+{
+  "frame": "data/frames/video_footage1/F004.jpg",
+  "image_size": [
+    462,
+    748
+  ],
+  "annotated_image": "reports\\florence_smoke\\Florence-2-base-ft\\video_footage1_F004.jpg",
+  "timings_s": {
+    "<MORE_DETAILED_CAPTION>": 29.5,
+    "<OD>": 16.596,
+    "<DENSE_REGION_CAPTION>": 10.295,
+    "ovd_backpack": 8.437,
+    "ovd_crowbar": 9.013,
+    "ovd_fire": 15.362,
+    "ovd_smoke": 13.687
+  },
+  "outputs": {
+    "<MORE_DETAILED_CAPTION>": {
+      "<MORE_DETAILED_CAPTION>": "This is a black and white photo of a street. There are street lights on the sidewalk. There is a man squatting down next to a car. The car is parked on the side of the street."
+    },
+    "<OD>": {
+      "<OD>": {
+        "bboxes": [
+          [
+            157,
+            498,
+            242,
+            578
+          ],
+          [
+            268,
+            423,
+            461,
+            746
+          ],
+          [
+            227,
+            473,
+            271,
+            500
+          ],
+          [
+            157,
+            473,
+            299,
+            746
+          ],
+          [
+            130,
+            25,
+            181,
+            223
+          ],
+          [
+            212,
+            79,
+            236,
+            164
+          ]
+        ],
+        "labels": [
+          "backpack",
+          "car",
+          "hat",
+          "person",
+          "street light",
+          "street light"
+        ]
+      }
+    },
+    "<DENSE_REGION_CAPTION>": {
+      "<DENSE_REGION_CAPTION>": {
+        "bboxes": [
+          [
+            157,
+            498,
+            242,
+            578
+          ],
+          [
+            130,
+            25,
+            181,
+            222
+          ],
+          [
+            212,
+            78,
+            236,
+            164
+          ]
+        ],
+        "labels": [
+          "backpack",
+          "street light",
+          "street light"
+        ]
+      }
+    },
+    "ovd": {
+      "backpack": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              157,
+              497,
+              242,
+              578
+            ]
+          ],
+          "bboxes_labels": [
+            "backpack"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "crowbar": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              0,
+              0,
+              461,
+              746
+            ]
+          ],
+          "bboxes_labels": [
+            "crowbar"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "fire": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              147,
+              21,
+              188,
+              63
+            ]
+          ],
+          "bboxes_labels": [
+            "fire"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "smoke": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              147,
+              21,
+              189,
+              63
+            ]
+          ],
+          "bboxes_labels": [
+            "smoke"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      }
+    }
+  }
+}

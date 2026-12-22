@@ -107,10 +107,13 @@ def map_frame(
         if resolved_zone == "unknown" and obj.zone.strip().lower() != "unknown":
             warnings.append(f"unknown zone '{obj.zone}' in {frame_id}")
 
-        obj_bbox: Optional[list[float]] = None
+        obj_bbox: Optional[list[float]] = list(obj.bbox) if obj.bbox is not None else None
         geom_near = False
         linked_bags: list[str] = []
-        if obj.label == "person" and p_cursor < len(det_persons):
+        if obj_bbox is not None:
+            if obj.label == "person" and veh_bboxes:
+                geom_near, _, _ = is_near_vehicle(obj_bbox, veh_bboxes)
+        elif obj.label == "person" and p_cursor < len(det_persons):
             det_idx, pbox = det_persons[p_cursor]
             p_cursor += 1
             obj_bbox = list(pbox.bbox)
@@ -170,7 +173,7 @@ def map_frame(
                 label=obj.label,
                 color=norm_color,
                 make_model=obj.make_model,
-                track_id=None,
+                track_id=obj.track_id,
                 confidence=obj.confidence,
                 bbox=obj_bbox,
                 zone=resolved_zone,
@@ -206,7 +209,7 @@ def map_frame(
     hazard_flag = bool(frame_state.hazards.fire_or_smoke)
     hazard_reason = frame_state.hazards.reason
     if hazard_flag:
-        haystack = f"{frame_state.scene} {hazard_reason or ''}".lower()
+        haystack = (hazard_reason or "").lower()
         if any(fw in haystack for fw in fog_words):
             hazard_flag = False
             warnings.append("hazard_downgraded_fog")

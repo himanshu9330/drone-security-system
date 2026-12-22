@@ -31,11 +31,32 @@ def _make_synthetic_test_image() -> Image.Image:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Verify OpenRouter VLM configuration and response.")
+    parser = argparse.ArgumentParser(description="Verify VLM configuration and response.")
     parser.add_argument("--image", default=None, help="Optional path to a real frame JPEG/PNG")
+    parser.add_argument("--backend", default=None, help="florence (default) or openrouter")
     args = parser.parse_args(argv)
 
     load_dotenv_if_available()
+    backend = clean_env_value(args.backend or os.environ.get("VLM_BACKEND", "florence")).lower() or "florence"
+    if backend == "florence":
+        from io import BytesIO
+        from droneguard.video.vlm import create_vlm_client, florence_available
+
+        installed, has_cache = florence_available()
+        print(f"Backend:              florence (installed={installed}, has_cache={has_cache})")
+        if not installed and not has_cache:
+            print("FAIL: Florence-2 dependencies/cache not available.")
+            return 1
+        img = Image.open(args.image).convert("RGB") if args.image else _make_synthetic_test_image()
+        buf = BytesIO()
+        img.save(buf, format="JPEG", quality=85)
+        client = create_vlm_client(backend="florence")
+        res = client.describe(buf.getvalue())
+        print(f"Model:                {res.model_used}")
+        print(f"Latency:              {res.latency_s:.2f}s (from_cache={res.from_cache})")
+        print(f"Error:                {res.error}")
+        print(f"Scene:                {res.frame_state.scene if res.frame_state else None}")
+        return 0 if res.error is None else 1
     cfg = load_vlm_config()
     model_id = clean_env_value(
         os.environ.get("OPENROUTER_MODEL", "nvidia/nemotron-3.5-super-vl:free")

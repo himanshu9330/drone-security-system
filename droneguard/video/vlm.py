@@ -120,6 +120,8 @@ class ObjectState(BaseModel):
     ] = "unknown"
     zone: str = "unknown"
     adjacent_to_vehicle: bool = False
+    bbox: Optional[list[float]] = None
+    track_id: Optional[int] = None
     confidence: float = Field(default=0.5, ge=0.0, le=1.0)
 
     @field_validator("label", mode="before")
@@ -746,24 +748,56 @@ class GeminiVlm:
         return last_res
 
 
+def florence_available(cache_dir: str | Path = "data/florence_cache") -> tuple[bool, bool]:
+    """Return (torch_and_transformers_installed, has_cached_entries) without importing torch."""
+    import importlib.util
+
+    installed = (
+        importlib.util.find_spec("torch") is not None
+        and importlib.util.find_spec("transformers") is not None
+    )
+    cdir = Path(cache_dir)
+    has_cache = cdir.exists() and any(cdir.glob("*.json"))
+    return installed, has_cache
+
+
 def create_vlm_client(
-    cache_dir: str | Path = "data/vlm_cache",
+    cache_dir: Optional[str | Path] = None,
     timeout_s: float = 20.0,
     max_retries: int = 1,
-) -> OpenRouterVlm | GeminiVlm:
-    """Select GeminiVlm if GEMINI_API_KEY is configured (or VLM_PROVIDER=gemini), else OpenRouterVlm."""
+    backend: Optional[str] = None,
+    replay: Optional[bool] = None,
+    zones_config: Any = None,
+) -> Any:
+    """Select local FlorenceVlm (default) or cloud OpenRouterVlm/GeminiVlm via VLM_BACKEND."""
+    chosen = clean_env_value(backend or os.environ.get("VLM_BACKEND", "florence")).lower() or "florence"
+    if chosen == "florence":
+        from droneguard.video.florence import FlorenceVlm, load_florence_config
+
+        cfg = load_florence_config()
+        f_cache = cache_dir if cache_dir is not None else cfg.cache_dir
+        installed, has_cache = florence_available(f_cache)
+        use_replay = (not installed and has_cache) if replay is None else replay
+        return FlorenceVlm(
+            config=cfg,
+            cache_dir=f_cache,
+            replay=use_replay,
+            zones_config=zones_config,
+        )
+
+    cdir = cache_dir if cache_dir is not None else "data/vlm_cache"
     gemini_key = clean_env_value(os.environ.get("GEMINI_API_KEY", ""))
     or_key = clean_env_value(os.environ.get("OPENROUTER_API_KEY", ""))
     provider = clean_env_value(os.environ.get("VLM_PROVIDER", "")).lower()
     gemini_model = clean_env_value(os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")) or "gemini-2.5-flash"
     or_model = clean_env_value(os.environ.get("OPENROUTER_MODEL", "nvidia/nemotron-3.5-super-vl:free"))
 
-    if gemini_key and (provider == "gemini" or not or_key or or_model.startswith("gemini-")):
+    if chosen == "gemini" or (gemini_key and (provider == "gemini" or not or_key or or_model.startswith("gemini-"))):
         return GeminiVlm(
             api_key=gemini_key,
             model=gemini_model,
-            cache_dir=cache_dir,
-            replay=False,
+            cache_dir=cdir,
+            replay=bool(replay) if replay is not None else False,
             timeout_s=timeout_s,
             max_retries=max_retries,
         )
@@ -772,8 +806,8 @@ def create_vlm_client(
         api_key=or_key,
         model=or_model,
         fallback_model=fallback,
-        cache_dir=cache_dir,
-        replay=False,
+        cache_dir=cdir,
+        replay=bool(replay) if replay is not None else False,
         timeout_s=timeout_s,
         min_interval_s=0.0,
         max_retries=max_retries,

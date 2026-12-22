@@ -27,7 +27,7 @@ from droneguard.video.mapper import load_video_vocab, map_frame
 from droneguard.video.prompts import SYSTEM_PROMPT, build_user_text
 from droneguard.video.scene_memory import SceneMemory
 from droneguard.video.telemetry_sim import attach_telemetry, generate_telemetry
-from droneguard.video.vlm import OpenRouterVlm, clean_env_value, load_env_file
+from droneguard.video.vlm import OpenRouterVlm, clean_env_value, create_vlm_client, load_env_file
 
 
 class RunSummary(BaseModel):
@@ -59,7 +59,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--max-frames", type=int, default=60, help="Maximum sampled frames")
     parser.add_argument("--zones", default="data/zones_footage1.yaml", help="Path to zones YAML")
     parser.add_argument("--rules", default="config/rules_video.yaml", help="Path to rules override YAML")
-    parser.add_argument("--model", default=None, help="OpenRouter VLM model override")
+    parser.add_argument("--model", default=None, help="VLM model override")
+    parser.add_argument("--backend", default=None, help="VLM backend: florence (default), openrouter, or gemini")
     parser.add_argument("--replay", action="store_true", help="Replay from cache only (no network)")
     parser.add_argument("--battery-start", type=float, default=95.0, help="Simulated starting battery %")
     parser.add_argument("--battery-drain-per-min", type=float, default=1.0, help="Simulated battery drain %/min")
@@ -105,20 +106,33 @@ def run_video(
     if vlm_override is not None:
         vlm = vlm_override
     else:
-        api_key = clean_env_value(os.environ.get("OPENROUTER_API_KEY", ""))
-        model = clean_env_value(
-            args.model or os.environ.get("OPENROUTER_MODEL", "nvidia/nemotron-3.5-super-vl:free")
-        )
-        fallback = clean_env_value(
-            os.environ.get("OPENROUTER_FALLBACK_MODEL", "nvidia/nemotron-nano-12b-v2-vl:free")
-        )
-        vlm = OpenRouterVlm(
-            api_key=api_key,
-            model=model,
-            fallback_model=fallback,
-            cache_dir=cache_dir,
-            replay=args.replay,
-        )
+        backend_arg = getattr(args, "backend", None)
+        if backend_arg is None and args.replay and Path(cache_dir).name == "vlm_cache":
+            backend_arg = "openrouter"
+        chosen_backend = clean_env_value(backend_arg or os.environ.get("VLM_BACKEND", "florence")).lower() or "florence"
+        if chosen_backend == "florence":
+            eff_cache = "data/florence_cache" if str(cache_dir) == "data/vlm_cache" else cache_dir
+            vlm = create_vlm_client(
+                cache_dir=eff_cache,
+                backend="florence",
+                replay=args.replay,
+                zones_config=zones_cfg,
+            )
+        else:
+            api_key = clean_env_value(os.environ.get("OPENROUTER_API_KEY", ""))
+            model = clean_env_value(
+                args.model or os.environ.get("OPENROUTER_MODEL", "nvidia/nemotron-3.5-super-vl:free")
+            )
+            fallback = clean_env_value(
+                os.environ.get("OPENROUTER_FALLBACK_MODEL", "nvidia/nemotron-nano-12b-v2-vl:free")
+            )
+            vlm = OpenRouterVlm(
+                api_key=api_key,
+                model=model,
+                fallback_model=fallback,
+                cache_dir=cache_dir,
+                replay=args.replay,
+            )
 
     memory = SceneMemory(max_items=3)
     observations: list[Observation] = []

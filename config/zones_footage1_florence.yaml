@@ -1,0 +1,28 @@
+zones:
+  - name: parked_car_area
+    display_name: parked car
+    description: the parked car at the bottom right of the frame and the space right beside it
+    restricted: false
+    polygon:
+      - [0.45, 0.45]
+      - [1.0, 0.45]
+      - [1.0, 1.0]
+      - [0.45, 1.0]
+  - name: sidewalk
+    display_name: sidewalk
+    description: the paved walkway on the left side of the frame
+    restricted: false
+    polygon:
+      - [0.0, 0.0]
+      - [0.45, 0.0]
+      - [0.45, 1.0]
+      - [0.0, 1.0]
+  - name: road
+    display_name: road
+    description: the street in the middle and far background
+    restricted: false
+    polygon:
+      - [0.35, 0.0]
+      - [1.0, 0.0]
+      - [1.0, 1.0]
+      - [0.35, 1.0]

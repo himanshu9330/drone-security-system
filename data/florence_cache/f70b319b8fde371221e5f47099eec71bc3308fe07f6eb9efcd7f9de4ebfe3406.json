@@ -1,0 +1,195 @@
+{
+  "key": "f70b319b8fde371221e5f47099eec71bc3308fe07f6eb9efcd7f9de4ebfe3406",
+  "model_id": "florence-community/Florence-2-base",
+  "model_revision": "main",
+  "config_version": "1",
+  "image_size": [
+    462,
+    748
+  ],
+  "tasks_run": [
+    "<OD>",
+    "<MORE_DETAILED_CAPTION>",
+    "<DENSE_REGION_CAPTION>",
+    "<OPEN_VOCABULARY_DETECTION>:backpack",
+    "<OPEN_VOCABULARY_DETECTION>:crowbar",
+    "<OPEN_VOCABULARY_DETECTION>:fire",
+    "<OPEN_VOCABULARY_DETECTION>:smoke"
+  ],
+  "raw_outputs": {
+    "<OD>": {
+      "<OD>": {
+        "bboxes": [
+          [
+            0,
+            479,
+            48,
+            571
+          ],
+          [
+            263,
+            427,
+            461,
+            746
+          ],
+          [
+            322,
+            618,
+            337,
+            645
+          ],
+          [
+            0,
+            441,
+            114,
+            719
+          ],
+          [
+            130,
+            25,
+            180,
+            223
+          ],
+          [
+            212,
+            79,
+            236,
+            164
+          ]
+        ],
+        "labels": [
+          "backpack",
+          "car",
+          "door handle",
+          "person",
+          "street light",
+          "street light"
+        ]
+      }
+    },
+    "<MORE_DETAILED_CAPTION>": {
+      "<MORE_DETAILED_CAPTION>": "The image is a black and white photograph of a street at night. The street is lined with buildings on both sides and there is a car parked on the right side of the road. The sky is dark and the street is lit by street lamps. In the foreground, there are two people walking on the sidewalk, one of them is wearing a backpack and the other is walking away from the camera. The image appears to be taken from a low angle, looking down the street towards the car."
+    },
+    "<DENSE_REGION_CAPTION>": {
+      "<DENSE_REGION_CAPTION>": {
+        "bboxes": [
+          [
+            263,
+            426,
+            461,
+            746
+          ],
+          [
+            0,
+            440,
+            115,
+            719
+          ],
+          [
+            130,
+            25,
+            181,
+            223
+          ],
+          [
+            0,
+            479,
+            49,
+            571
+          ],
+          [
+            212,
+            79,
+            236,
+            164
+          ],
+          [
+            323,
+            618,
+            337,
+            645
+          ]
+        ],
+        "labels": [
+          "black and white photograph of car in parking lot",
+          "silhouette of person walking on sidewalk at night",
+          "street light",
+          "backpack",
+          "street light",
+          "door handle"
+        ]
+      }
+    },
+    "ovd": {
+      "backpack": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              0,
+              479,
+              48,
+              571
+            ]
+          ],
+          "bboxes_labels": [
+            "backpack"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "crowbar": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              0,
+              438,
+              118,
+              721
+            ]
+          ],
+          "bboxes_labels": [
+            "crowbar"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "fire": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              146,
+              21,
+              187,
+              60
+            ]
+          ],
+          "bboxes_labels": [
+            "fire"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "smoke": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              0,
+              699,
+              119,
+              746
+            ]
+          ],
+          "bboxes_labels": [
+            "smoke"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      }
+    }
+  },
+  "created_at": "2026-12-22T12:07:59.713090+00:00"
+}

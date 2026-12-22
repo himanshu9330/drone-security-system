@@ -1,0 +1,293 @@
+{
+  "key": "b1b4cc1b3ecf82df20ddc91fa57f89970c8e9fe32d53f2480eba18da4feffabd",
+  "model_id": "florence-community/Florence-2-base",
+  "model_revision": "main",
+  "config_version": "1",
+  "image_size": [
+    768,
+    426
+  ],
+  "tasks_run": [
+    "<OD>",
+    "<MORE_DETAILED_CAPTION>",
+    "<DENSE_REGION_CAPTION>",
+    "<OPEN_VOCABULARY_DETECTION>:backpack",
+    "<OPEN_VOCABULARY_DETECTION>:crowbar",
+    "<OPEN_VOCABULARY_DETECTION>:fire",
+    "<OPEN_VOCABULARY_DETECTION>:smoke"
+  ],
+  "raw_outputs": {
+    "<OD>": {
+      "<OD>": {
+        "bboxes": [
+          [
+            219,
+            214,
+            475,
+            405
+          ],
+          [
+            220,
+            214,
+            527,
+            326
+          ],
+          [
+            51,
+            274,
+            260,
+            425
+          ],
+          [
+            302,
+            265,
+            475,
+            405
+          ],
+          [
+            143,
+            153,
+            295,
+            237
+          ],
+          [
+            676,
+            157,
+            766,
+            240
+          ],
+          [
+            481,
+            311,
+            507,
+            325
+          ],
+          [
+            401,
+            284,
+            424,
+            299
+          ],
+          [
+            228,
+            219,
+            246,
+            232
+          ],
+          [
+            170,
+            200,
+            188,
+            212
+          ]
+        ],
+        "labels": [
+          "truck",
+          "truck",
+          "truck",
+          "truck",
+          "truck",
+          "truck",
+          "wheel",
+          "wheel",
+          "wheel",
+          "wheel"
+        ]
+      }
+    },
+    "<MORE_DETAILED_CAPTION>": {
+      "<MORE_DETAILED_CAPTION>": "The image shows an aerial view of a snowy area with several fire trucks parked in front of a house. The house appears to be a two-story building with a sloping roof and a chimney. There is a large plume of smoke rising from the roof, indicating that the fire is raging. The ground is covered in snow and there are trees and power lines visible in the background. A group of firefighters can be seen working to extinguish the fire. The image appears to have been taken from a high angle, looking down on the scene."
+    },
+    "<DENSE_REGION_CAPTION>": {
+      "<DENSE_REGION_CAPTION>": {
+        "bboxes": [
+          [
+            219,
+            214,
+            475,
+            405
+          ],
+          [
+            51,
+            274,
+            260,
+            425
+          ],
+          [
+            302,
+            265,
+            475,
+            405
+          ],
+          [
+            355,
+            220,
+            527,
+            325
+          ],
+          [
+            144,
+            153,
+            295,
+            237
+          ],
+          [
+            677,
+            157,
+            766,
+            240
+          ],
+          [
+            345,
+            34,
+            379,
+            110
+          ],
+          [
+            739,
+            141,
+            766,
+            180
+          ],
+          [
+            440,
+            304,
+            464,
+            337
+          ],
+          [
+            239,
+            314,
+            258,
+            348
+          ],
+          [
+            482,
+            311,
+            507,
+            325
+          ],
+          [
+            381,
+            126,
+            393,
+            146
+          ],
+          [
+            229,
+            219,
+            246,
+            232
+          ],
+          [
+            395,
+            121,
+            405,
+            140
+          ]
+        ],
+        "labels": [
+          "aerial view of red fire trucks on snowy road",
+          "aerial photo of red truck with yellow stripes on snowy ground",
+          "aerial footage of red dump truck on snowy street",
+          "aerials of red and white fire trucks in snowy field",
+          "fire truck on snow-covered ground",
+          "truck",
+          "ladder",
+          "truck",
+          "ladder",
+          "person",
+          "wheel",
+          "person",
+          "wheel",
+          "person"
+        ]
+      }
+    },
+    "ovd": {
+      "backpack": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              259,
+              331,
+              272,
+              340
+            ]
+          ],
+          "bboxes_labels": [
+            "backpack"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "crowbar": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              51,
+              274,
+              259,
+              425
+            ]
+          ],
+          "bboxes_labels": [
+            "crowbar"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "fire": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              218,
+              213,
+              476,
+              409
+            ],
+            [
+              50,
+              272,
+              260,
+              425
+            ],
+            [
+              301,
+              263,
+              476,
+              409
+            ]
+          ],
+          "bboxes_labels": [
+            "fire",
+            "fire",
+            "fire"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "smoke": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              342,
+              0,
+              583,
+              49
+            ]
+          ],
+          "bboxes_labels": [
+            "smoke"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      }
+    }
+  },
+  "created_at": "2026-12-22T12:41:05.508078+00:00"
+}

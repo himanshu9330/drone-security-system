@@ -153,6 +153,7 @@ def test_gemini_vlm_and_factory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     import json
     from droneguard.video.vlm import GeminiVlm, create_vlm_client
 
+    monkeypatch.setenv("VLM_BACKEND", "gemini")
     monkeypatch.setenv("GEMINI_API_KEY", "g-test-key")
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
     monkeypatch.setenv("GEMINI_MODEL", "gemini-2.5-flash")

@@ -1,0 +1,56 @@
+{
+  "key": "50fd4803b854b66d9e661500e6f047fc7cd9e1ac6a2df15f4f770fdc80476e02",
+  "model_id": "florence-community/Florence-2-base",
+  "model_revision": "main",
+  "config_version": "1",
+  "image_size": [
+    462,
+    748
+  ],
+  "tasks_run": [
+    "<OD>",
+    "<MORE_DETAILED_CAPTION>"
+  ],
+  "raw_outputs": {
+    "<OD>": {
+      "<OD>": {
+        "bboxes": [
+          [
+            263,
+            425,
+            461,
+            746
+          ],
+          [
+            85,
+            278,
+            168,
+            378
+          ],
+          [
+            130,
+            25,
+            181,
+            223
+          ],
+          [
+            212,
+            79,
+            236,
+            164
+          ]
+        ],
+        "labels": [
+          "car",
+          "dog",
+          "street light",
+          "street light"
+        ]
+      }
+    },
+    "<MORE_DETAILED_CAPTION>": {
+      "<MORE_DETAILED_CAPTION>": "The image is a black and white photograph of a street at night. The street is lined with buildings on both sides and there are street lamps on the left and right sides of the street. In the center of the image, there is a car parked on the right side of the road. A dog is walking on the sidewalk in front of the car. The dog appears to be a medium-sized breed with a long coat and floppy ears. It is walking away from the camera and is looking towards the camera. The image is taken from a low angle, looking down the street towards the car and the dog."
+    }
+  },
+  "created_at": "2026-12-22T12:01:28.523731+00:00"
+}

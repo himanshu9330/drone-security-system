@@ -519,3 +519,59 @@ def test_atm_crowbar_tampering_and_no_unknown_zone(tmp_path: Path) -> None:
     assert "tampering" in al.message.lower()
     assert "unknown" not in al.message.lower()
     assert al.frame_ids == ["F001", "F003"]
+
+
+def test_tampering_word_boundary_no_atmosphere_or_safety_vest(tmp_path: Path) -> None:
+    """'atmosphere' must not match 'atm' and 'safety vest' must not match 'safe'."""
+    from droneguard.config import load_rules
+    from droneguard.db import connect, init_schema
+    from droneguard.pipeline import process_observations
+
+    rules_vid = load_rules("config/rules.yaml", "config/rules_video.yaml")
+    zones_cfg = load_zones_config("data/zones_footage1.yaml")
+    obs = [
+        Observation(
+            observation_id=f"obs_{fid}",
+            session_id="wb_s",
+            source_type="video",
+            frame_id=fid,
+            timestamp=ts,
+            scene_description="Calm evening atmosphere with worker in safety vest.",
+            objects=[
+                ObservedObject(
+                    label="person",
+                    color="orange",
+                    description="worker in safety vest in calm atmosphere",
+                    activity="standing",
+                    zone="sidewalk",
+                    adjacent_to_vehicle=False,
+                )
+            ],
+        )
+        for fid, ts in [("F001", "2026-12-10T02:00:00"), ("F002", "2026-12-10T02:00:04")]
+    ]
+    conn = connect(tmp_path / "wb.db")
+    init_schema(conn)
+    res = process_observations(conn, "wb_s", obs, rules_vid, zones_cfg)
+    conn.close()
+    assert all(a.rule_id != "vehicle_tampering" for a in res.alerts)
+    assert all(a.severity != "critical" for a in res.alerts)
+
+
+def test_tampering_requires_two_frames() -> None:
+    from droneguard.config import load_rules
+
+    rules_vid = load_rules("config/rules.yaml", "config/rules_video.yaml")
+    zones_cfg = load_zones_config("data/zones_footage1.yaml")
+    p_crouch = ObservedObject(
+        label="person", color="black", posture="crouching", zone="parked_car_area", adjacent_to_vehicle=True
+    )
+    p_stand = ObservedObject(
+        label="person", color="black", posture="standing", zone="parked_car_area", adjacent_to_vehicle=True
+    )
+    ev = EventEngine(rules_vid, session_id="t2f")
+    re_eng = RuleEngine(rules_vid, zones_cfg)
+    a1 = re_eng.evaluate(_obs("F1", "2026-12-10T02:00:00", [p_crouch]), ev.process(_obs("F1", "2026-12-10T02:00:00", [p_crouch])))
+    a2 = re_eng.evaluate(_obs("F2", "2026-12-10T02:00:04", [p_stand]), ev.process(_obs("F2", "2026-12-10T02:00:04", [p_stand])))
+    assert all(a.rule_id != "vehicle_tampering" for a in a1 + a2)
+    assert any(a.rule_id == "person_near_vehicle" for a in a2)

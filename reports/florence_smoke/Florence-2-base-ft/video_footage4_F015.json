@@ -1,0 +1,143 @@
+{
+  "frame": "data/frames/video_footage4/F015.jpg",
+  "image_size": [
+    478,
+    622
+  ],
+  "annotated_image": "reports\\florence_smoke\\Florence-2-base-ft\\video_footage4_F015.jpg",
+  "timings_s": {
+    "<MORE_DETAILED_CAPTION>": 27.144,
+    "<OD>": 30.626,
+    "<DENSE_REGION_CAPTION>": 18.967,
+    "ovd_backpack": 14.242,
+    "ovd_crowbar": 12.494,
+    "ovd_fire": 15.551,
+    "ovd_smoke": 15.276
+  },
+  "outputs": {
+    "<MORE_DETAILED_CAPTION>": {
+      "<MORE_DETAILED_CAPTION>": "A black and white photo of a person riding a bike. There is a large screen on the wall behind the person. There are trees on the screen."
+    },
+    "<OD>": {
+      "<OD>": {
+        "bboxes": [
+          [
+            246,
+            507,
+            360,
+            592
+          ],
+          [
+            280,
+            548,
+            300,
+            567
+          ],
+          [
+            238,
+            387,
+            282,
+            514
+          ]
+        ],
+        "labels": [
+          "bicycle",
+          "flag",
+          "person"
+        ]
+      }
+    },
+    "<DENSE_REGION_CAPTION>": {
+      "<DENSE_REGION_CAPTION>": {
+        "bboxes": [
+          [
+            246,
+            507,
+            360,
+            591
+          ],
+          [
+            212,
+            387,
+            282,
+            514
+          ]
+        ],
+        "labels": [
+          "bicycle",
+          "person"
+        ]
+      }
+    },
+    "ovd": {
+      "backpack": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              0,
+              601,
+              105,
+              621
+            ]
+          ],
+          "bboxes_labels": [
+            "backpack"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "crowbar": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              0,
+              0,
+              477,
+              621
+            ]
+          ],
+          "bboxes_labels": [
+            "crowbar"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "fire": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              0,
+              0,
+              477,
+              621
+            ]
+          ],
+          "bboxes_labels": [
+            "fire"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "smoke": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              0,
+              0,
+              477,
+              621
+            ]
+          ],
+          "bboxes_labels": [
+            "smoke"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      }
+    }
+  }
+}

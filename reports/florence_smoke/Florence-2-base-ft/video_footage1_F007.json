@@ -1,0 +1,178 @@
+{
+  "frame": "data/frames/video_footage1/F007.jpg",
+  "image_size": [
+    462,
+    748
+  ],
+  "annotated_image": "reports\\florence_smoke\\Florence-2-base-ft\\video_footage1_F007.jpg",
+  "timings_s": {
+    "<MORE_DETAILED_CAPTION>": 41.088,
+    "<OD>": 18.586,
+    "<DENSE_REGION_CAPTION>": 20.811,
+    "ovd_backpack": 20.082,
+    "ovd_crowbar": 25.566,
+    "ovd_fire": 15.457,
+    "ovd_smoke": 15.452
+  },
+  "outputs": {
+    "<MORE_DETAILED_CAPTION>": {
+      "<MORE_DETAILED_CAPTION>": "This is a black and white photo of a street. There is a man leaning into a car. The car is silver. The man is wearing a backpack. The backpack is black. The street is lined with buildings. There are street lights on the sidewalk. The lights are on. The sidewalk is made of concrete. The pavement is gray. The sun is shining on the street."
+    },
+    "<OD>": {
+      "<OD>": {
+        "bboxes": [
+          [
+            154,
+            485,
+            240,
+            565
+          ],
+          [
+            264,
+            423,
+            461,
+            746
+          ],
+          [
+            154,
+            461,
+            299,
+            690
+          ],
+          [
+            150,
+            174,
+            165,
+            220
+          ],
+          [
+            130,
+            25,
+            180,
+            222
+          ],
+          [
+            212,
+            78,
+            237,
+            164
+          ]
+        ],
+        "labels": [
+          "backpack",
+          "car",
+          "person",
+          "person",
+          "street light",
+          "street light"
+        ]
+      }
+    },
+    "<DENSE_REGION_CAPTION>": {
+      "<DENSE_REGION_CAPTION>": {
+        "bboxes": [
+          [
+            154,
+            485,
+            240,
+            566
+          ],
+          [
+            130,
+            25,
+            181,
+            222
+          ],
+          [
+            212,
+            78,
+            237,
+            164
+          ],
+          [
+            150,
+            174,
+            166,
+            221
+          ]
+        ],
+        "labels": [
+          "backpack",
+          "street light",
+          "street light",
+          "person"
+        ]
+      }
+    },
+    "ovd": {
+      "backpack": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              154,
+              485,
+              240,
+              566
+            ]
+          ],
+          "bboxes_labels": [
+            "backpack"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "crowbar": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              0,
+              0,
+              461,
+              746
+            ]
+          ],
+          "bboxes_labels": [
+            "crowbar"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "fire": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              147,
+              21,
+              188,
+              63
+            ]
+          ],
+          "bboxes_labels": [
+            "fire"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "smoke": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              0,
+              0,
+              461,
+              746
+            ]
+          ],
+          "bboxes_labels": [
+            "smoke"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      }
+    }
+  }
+}

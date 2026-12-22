@@ -1,0 +1,202 @@
+{
+  "key": "f5a117b3e713f6177da907fc50a3ab3e1c91c8944fd9fed028b364a041886d2b",
+  "model_id": "florence-community/Florence-2-base",
+  "model_revision": "main",
+  "config_version": "1",
+  "image_size": [
+    478,
+    622
+  ],
+  "tasks_run": [
+    "<OD>",
+    "<MORE_DETAILED_CAPTION>",
+    "<DENSE_REGION_CAPTION>",
+    "<OPEN_VOCABULARY_DETECTION>:backpack",
+    "<OPEN_VOCABULARY_DETECTION>:crowbar",
+    "<OPEN_VOCABULARY_DETECTION>:fire",
+    "<OPEN_VOCABULARY_DETECTION>:smoke"
+  ],
+  "raw_outputs": {
+    "<OD>": {
+      "<OD>": {
+        "bboxes": [
+          [
+            163,
+            405,
+            207,
+            433
+          ],
+          [
+            211,
+            338,
+            235,
+            358
+          ],
+          [
+            269,
+            162,
+            429,
+            353
+          ],
+          [
+            137,
+            172,
+            235,
+            433
+          ],
+          [
+            0,
+            399,
+            109,
+            621
+          ],
+          [
+            0,
+            292,
+            82,
+            371
+          ]
+        ],
+        "labels": [
+          "footwear",
+          "footwear",
+          "motorcycle",
+          "person",
+          "person",
+          "vent"
+        ]
+      }
+    },
+    "<MORE_DETAILED_CAPTION>": {
+      "<MORE_DETAILED_CAPTION>": "The image is a black and white CCTV footage of a man in a red shirt and black pants standing on a tiled floor in a hallway. He is holding a knife in his right hand and appears to be in the process of cutting the floor. There is a motorcycle parked on the right side of the image and a person's hand can be seen on the left side. The hallway has a white wall and a red door."
+    },
+    "<DENSE_REGION_CAPTION>": {
+      "<DENSE_REGION_CAPTION>": {
+        "bboxes": [
+          [
+            269,
+            162,
+            429,
+            354
+          ],
+          [
+            137,
+            173,
+            235,
+            433
+          ],
+          [
+            0,
+            399,
+            80,
+            621
+          ],
+          [
+            0,
+            292,
+            97,
+            371
+          ],
+          [
+            163,
+            405,
+            207,
+            433
+          ],
+          [
+            280,
+            311,
+            307,
+            333
+          ],
+          [
+            211,
+            338,
+            234,
+            358
+          ]
+        ],
+        "labels": [
+          "CCTV footage of black and white scooter with red and white stripes",
+          "CCTV image of man in red shirt and black pants walking on tiled floor",
+          "person",
+          "vent",
+          "footwear",
+          "vehicle registration plate",
+          "footwear"
+        ]
+      }
+    },
+    "ovd": {
+      "backpack": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              138,
+              205,
+              211,
+              278
+            ]
+          ],
+          "bboxes_labels": [
+            "backpack"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "crowbar": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              0,
+              399,
+              110,
+              621
+            ]
+          ],
+          "bboxes_labels": [
+            "crowbar"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "fire": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              0,
+              0,
+              477,
+              621
+            ]
+          ],
+          "bboxes_labels": [
+            "fire"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "smoke": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              0,
+              0,
+              477,
+              621
+            ]
+          ],
+          "bboxes_labels": [
+            "smoke"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      }
+    }
+  },
+  "created_at": "2026-12-22T12:35:48.169892+00:00"
+}

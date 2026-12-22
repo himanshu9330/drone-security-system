@@ -47,8 +47,15 @@ class SessionContext:
 
 
 def sync_openrouter_secrets() -> tuple[bool, str]:
-    """Read OPENROUTER_* and GEMINI_* keys from env or st.secrets safely."""
-    for env_key in ("OPENROUTER_API_KEY", "OPENROUTER_MODEL", "GEMINI_API_KEY", "GEMINI_MODEL", "VLM_PROVIDER"):
+    """Read VLM backend / keys from env or st.secrets safely."""
+    for env_key in (
+        "VLM_BACKEND",
+        "OPENROUTER_API_KEY",
+        "OPENROUTER_MODEL",
+        "GEMINI_API_KEY",
+        "GEMINI_MODEL",
+        "VLM_PROVIDER",
+    ):
         if not os.environ.get(env_key, "").strip():
             try:
                 val = str(st.secrets.get(env_key, "")).strip().strip('"').strip("'")
@@ -56,6 +63,13 @@ def sync_openrouter_secrets() -> tuple[bool, str]:
                     os.environ[env_key] = val
             except Exception:
                 pass
+    backend = os.environ.get("VLM_BACKEND", "florence").strip().lower() or "florence"
+    if backend == "florence":
+        from droneguard.video.vlm import florence_available
+
+        installed, has_cache = florence_available()
+        if installed or has_cache:
+            return True, "Florence-2-base (local)"
     g_key = os.environ.get("GEMINI_API_KEY", "").strip()
     or_key = os.environ.get("OPENROUTER_API_KEY", "").strip()
     g_model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip()

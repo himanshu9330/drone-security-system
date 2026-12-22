@@ -1,0 +1,153 @@
+{
+  "key": "8d5187d1a9a0cde0392fe04ad56d38db12a3615120178aa66c7ddba8b7c2ef47",
+  "model_id": "florence-community/Florence-2-base",
+  "model_revision": "main",
+  "config_version": "1",
+  "image_size": [
+    472,
+    574
+  ],
+  "tasks_run": [
+    "<OD>",
+    "<MORE_DETAILED_CAPTION>",
+    "<DENSE_REGION_CAPTION>",
+    "<OPEN_VOCABULARY_DETECTION>:backpack",
+    "<OPEN_VOCABULARY_DETECTION>:crowbar",
+    "<OPEN_VOCABULARY_DETECTION>:fire",
+    "<OPEN_VOCABULARY_DETECTION>:smoke"
+  ],
+  "raw_outputs": {
+    "<OD>": {
+      "<OD>": {
+        "bboxes": [
+          [
+            100,
+            268,
+            214,
+            418
+          ],
+          [
+            26,
+            0,
+            471,
+            573
+          ],
+          [
+            154,
+            487,
+            197,
+            531
+          ],
+          [
+            101,
+            215,
+            313,
+            573
+          ]
+        ],
+        "labels": [
+          "backpack",
+          "bus",
+          "footwear",
+          "person"
+        ]
+      }
+    },
+    "<MORE_DETAILED_CAPTION>": {
+      "<MORE_DETAILED_CAPTION>": "The image is a black and white CCTV footage of a person entering an ATM machine. The person is wearing a hoodie and carrying a large backpack. They are standing in front of the ATM machine and appear to be entering the machine. In the background, there is a gas station with a red light shining on it. The image appears to be taken at night."
+    },
+    "<DENSE_REGION_CAPTION>": {
+      "<DENSE_REGION_CAPTION>": {
+        "bboxes": [
+          [
+            101,
+            216,
+            313,
+            573
+          ],
+          [
+            100,
+            269,
+            213,
+            418
+          ]
+        ],
+        "labels": [
+          "CCTV footage of person in hoodie with backpack at gas station",
+          "backpack"
+        ]
+      }
+    },
+    "ovd": {
+      "backpack": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              100,
+              268,
+              214,
+              418
+            ]
+          ],
+          "bboxes_labels": [
+            "backpack"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "crowbar": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              263,
+              366,
+              324,
+              433
+            ]
+          ],
+          "bboxes_labels": [
+            "crowbar"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "fire": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              289,
+              104,
+              317,
+              142
+            ]
+          ],
+          "bboxes_labels": [
+            "fire"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "smoke": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              259,
+              0,
+              309,
+              30
+            ]
+          ],
+          "bboxes_labels": [
+            "smoke"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      }
+    }
+  },
+  "created_at": "2026-12-22T12:22:15.813701+00:00"
+}

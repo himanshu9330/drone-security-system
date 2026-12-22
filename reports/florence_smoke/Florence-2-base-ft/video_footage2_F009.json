@@ -1,0 +1,171 @@
+{
+  "frame": "data/frames/video_footage2/F009.jpg",
+  "image_size": [
+    472,
+    574
+  ],
+  "annotated_image": "reports\\florence_smoke\\Florence-2-base-ft\\video_footage2_F009.jpg",
+  "timings_s": {
+    "<MORE_DETAILED_CAPTION>": 14.497,
+    "<OD>": 10.91,
+    "<DENSE_REGION_CAPTION>": 9.893,
+    "ovd_backpack": 8.949,
+    "ovd_crowbar": 21.928,
+    "ovd_fire": 11.966,
+    "ovd_smoke": 9.597
+  },
+  "outputs": {
+    "<MORE_DETAILED_CAPTION>": {
+      "<MORE_DETAILED_CAPTION>": "A person is wearing a hooded sweatshirt and carrying a large backpack. They are standing in front of an ATM machine. There is a large white building behind them."
+    },
+    "<OD>": {
+      "<OD>": {
+        "bboxes": [
+          [
+            109,
+            265,
+            215,
+            410
+          ],
+          [
+            147,
+            216,
+            313,
+            573
+          ],
+          [
+            149,
+            513,
+            200,
+            543
+          ],
+          [
+            196,
+            568,
+            259,
+            573
+          ],
+          [
+            86,
+            110,
+            105,
+            134
+          ],
+          [
+            143,
+            108,
+            156,
+            126
+          ]
+        ],
+        "labels": [
+          "backpack",
+          "person",
+          "sneakers",
+          "sneakers",
+          "trash bin/can",
+          "trash bin/can"
+        ]
+      }
+    },
+    "<DENSE_REGION_CAPTION>": {
+      "<DENSE_REGION_CAPTION>": {
+        "bboxes": [
+          [
+            109,
+            265,
+            215,
+            410
+          ],
+          [
+            149,
+            513,
+            200,
+            543
+          ],
+          [
+            196,
+            568,
+            259,
+            573
+          ]
+        ],
+        "labels": [
+          "backpack",
+          "sneakers",
+          "sneakers"
+        ]
+      }
+    },
+    "ovd": {
+      "backpack": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              109,
+              265,
+              215,
+              410
+            ]
+          ],
+          "bboxes_labels": [
+            "backpack"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "crowbar": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              237,
+              364,
+              337,
+              410
+            ]
+          ],
+          "bboxes_labels": [
+            "crowbar"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "fire": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              289,
+              105,
+              319,
+              144
+            ]
+          ],
+          "bboxes_labels": [
+            "fire"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "smoke": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              276,
+              247,
+              313,
+              281
+            ]
+          ],
+          "bboxes_labels": [
+            "smoke"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      }
+    }
+  }
+}

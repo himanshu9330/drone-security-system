@@ -1,0 +1,230 @@
+{
+  "key": "8cb018d9cabcd4f13b05ea871b9dc067d997c60bea9e6068b0b0e9abd9140c60",
+  "model_id": "florence-community/Florence-2-base",
+  "model_revision": "main",
+  "config_version": "1",
+  "image_size": [
+    478,
+    622
+  ],
+  "tasks_run": [
+    "<OD>",
+    "<MORE_DETAILED_CAPTION>",
+    "<DENSE_REGION_CAPTION>",
+    "<OPEN_VOCABULARY_DETECTION>:backpack",
+    "<OPEN_VOCABULARY_DETECTION>:crowbar",
+    "<OPEN_VOCABULARY_DETECTION>:fire",
+    "<OPEN_VOCABULARY_DETECTION>:smoke"
+  ],
+  "raw_outputs": {
+    "<OD>": {
+      "<OD>": {
+        "bboxes": [
+          [
+            190,
+            300,
+            217,
+            329
+          ],
+          [
+            338,
+            317,
+            361,
+            347
+          ],
+          [
+            447,
+            354,
+            471,
+            374
+          ],
+          [
+            319,
+            320,
+            339,
+            339
+          ],
+          [
+            401,
+            337,
+            423,
+            352
+          ],
+          [
+            378,
+            334,
+            394,
+            352
+          ],
+          [
+            360,
+            330,
+            372,
+            345
+          ],
+          [
+            185,
+            269,
+            240,
+            329
+          ],
+          [
+            194,
+            114,
+            247,
+            169
+          ]
+        ],
+        "labels": [
+          "flowerpot",
+          "flowerpot",
+          "flowerpot",
+          "flowerpot",
+          "flowerpot",
+          "flowerpot",
+          "flowerpot",
+          "houseplant",
+          "person"
+        ]
+      }
+    },
+    "<MORE_DETAILED_CAPTION>": {
+      "<MORE_DETAILED_CAPTION>": "The image is a black and white photograph of a rooftop at night. The rooftop is covered in small potted plants and shrubs, and there is a white trash can on the right side of the image. The trash can is partially submerged in the water, and it appears to be empty. The background is dark, and the overall mood of the photograph is somber and desolate."
+    },
+    "<DENSE_REGION_CAPTION>": {
+      "<DENSE_REGION_CAPTION>": {
+        "bboxes": [
+          [
+            185,
+            267,
+            240,
+            329
+          ],
+          [
+            194,
+            113,
+            247,
+            168
+          ],
+          [
+            190,
+            300,
+            218,
+            329
+          ],
+          [
+            339,
+            318,
+            361,
+            347
+          ],
+          [
+            448,
+            355,
+            471,
+            374
+          ],
+          [
+            320,
+            320,
+            340,
+            339
+          ],
+          [
+            401,
+            338,
+            424,
+            352
+          ],
+          [
+            378,
+            334,
+            395,
+            352
+          ]
+        ],
+        "labels": [
+          "houseplant",
+          "person",
+          "flowerpot",
+          "flowerpot",
+          "flowerpot",
+          "flowerpot",
+          "flowerpot",
+          "flowerpot"
+        ]
+      }
+    },
+    "ovd": {
+      "backpack": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              194,
+              122,
+              232,
+              166
+            ]
+          ],
+          "bboxes_labels": [
+            "backpack"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "crowbar": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              0,
+              0,
+              477,
+              621
+            ]
+          ],
+          "bboxes_labels": [
+            "crowbar"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "fire": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              0,
+              0,
+              477,
+              621
+            ]
+          ],
+          "bboxes_labels": [
+            "fire"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "smoke": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              424,
+              0,
+              477,
+              162
+            ]
+          ],
+          "bboxes_labels": [
+            "smoke"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      }
+    }
+  },
+  "created_at": "2026-12-22T12:27:11.603446+00:00"
+}

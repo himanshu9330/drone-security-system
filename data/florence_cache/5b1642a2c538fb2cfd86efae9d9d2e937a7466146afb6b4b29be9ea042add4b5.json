@@ -1,0 +1,265 @@
+{
+  "key": "5b1642a2c538fb2cfd86efae9d9d2e937a7466146afb6b4b29be9ea042add4b5",
+  "model_id": "florence-community/Florence-2-base",
+  "model_revision": "main",
+  "config_version": "1",
+  "image_size": [
+    478,
+    622
+  ],
+  "tasks_run": [
+    "<OD>",
+    "<MORE_DETAILED_CAPTION>",
+    "<DENSE_REGION_CAPTION>",
+    "<OPEN_VOCABULARY_DETECTION>:backpack",
+    "<OPEN_VOCABULARY_DETECTION>:crowbar",
+    "<OPEN_VOCABULARY_DETECTION>:fire",
+    "<OPEN_VOCABULARY_DETECTION>:smoke"
+  ],
+  "raw_outputs": {
+    "<OD>": {
+      "<OD>": {
+        "bboxes": [
+          [
+            28,
+            486,
+            76,
+            532
+          ],
+          [
+            141,
+            487,
+            185,
+            522
+          ],
+          [
+            53,
+            436,
+            80,
+            484
+          ],
+          [
+            74,
+            410,
+            115,
+            438
+          ],
+          [
+            118,
+            389,
+            152,
+            415
+          ],
+          [
+            81,
+            430,
+            107,
+            460
+          ],
+          [
+            218,
+            382,
+            239,
+            405
+          ],
+          [
+            258,
+            161,
+            430,
+            354
+          ],
+          [
+            122,
+            236,
+            259,
+            520
+          ],
+          [
+            222,
+            104,
+            325,
+            320
+          ],
+          [
+            281,
+            311,
+            308,
+            333
+          ],
+          [
+            0,
+            294,
+            82,
+            357
+          ]
+        ],
+        "labels": [
+          "footwear",
+          "footwear",
+          "footwear",
+          "footwear",
+          "footwear",
+          "footwear",
+          "footwear",
+          "motorcycle",
+          "person",
+          "person",
+          "vehicle registration plate",
+          "vent"
+        ]
+      }
+    },
+    "<MORE_DETAILED_CAPTION>": {
+      "<MORE_DETAILED_CAPTION>": "The image is a black and white CCTV footage of two men in a hallway. The man on the left is wearing a red t-shirt and a black helmet, and is standing next to a black motorcycle. He is holding onto the handlebars of the motorcycle with both hands and appears to be pushing it forward. The other man is standing in front of him, wearing a gray jacket and black pants. There are several pairs of shoes scattered on the floor next to the motorcycle. The hallway has a tiled floor and a white wall with a sign on it."
+    },
+    "<DENSE_REGION_CAPTION>": {
+      "<DENSE_REGION_CAPTION>": {
+        "bboxes": [
+          [
+            122,
+            235,
+            259,
+            520
+          ],
+          [
+            258,
+            160,
+            429,
+            354
+          ],
+          [
+            221,
+            103,
+            324,
+            321
+          ],
+          [
+            28,
+            485,
+            76,
+            532
+          ],
+          [
+            140,
+            486,
+            185,
+            521
+          ],
+          [
+            53,
+            435,
+            80,
+            483
+          ],
+          [
+            74,
+            409,
+            115,
+            436
+          ],
+          [
+            118,
+            388,
+            152,
+            414
+          ],
+          [
+            281,
+            310,
+            308,
+            333
+          ],
+          [
+            218,
+            381,
+            239,
+            403
+          ]
+        ],
+        "labels": [
+          "CCTV footage of man in gray hoodie and black pants walking on tiled floor",
+          "CCTV image of black and red scooter in garage",
+          "CCTV still of man with red shirt and black helmet in hallway",
+          "footwear",
+          "footwear",
+          "footwear",
+          "footwear",
+          "footwear",
+          "vehicle registration plate",
+          "footwear"
+        ]
+      }
+    },
+    "ovd": {
+      "backpack": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              121,
+              278,
+              168,
+              344
+            ]
+          ],
+          "bboxes_labels": [
+            "backpack"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "crowbar": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              221,
+              103,
+              325,
+              320
+            ]
+          ],
+          "bboxes_labels": [
+            "crowbar"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "fire": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              0,
+              0,
+              477,
+              621
+            ]
+          ],
+          "bboxes_labels": [
+            "fire"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "smoke": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              0,
+              0,
+              477,
+              621
+            ]
+          ],
+          "bboxes_labels": [
+            "smoke"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      }
+    }
+  },
+  "created_at": "2026-12-22T12:36:59.630419+00:00"
+}

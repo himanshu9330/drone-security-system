@@ -1,0 +1,300 @@
+{
+  "key": "4886160e45b25983aab221be45e5e964873cd204822812d0b1e49b0e49dd8c3c",
+  "model_id": "florence-community/Florence-2-base",
+  "model_revision": "main",
+  "config_version": "1",
+  "image_size": [
+    768,
+    426
+  ],
+  "tasks_run": [
+    "<OD>",
+    "<MORE_DETAILED_CAPTION>",
+    "<DENSE_REGION_CAPTION>",
+    "<OPEN_VOCABULARY_DETECTION>:backpack",
+    "<OPEN_VOCABULARY_DETECTION>:crowbar",
+    "<OPEN_VOCABULARY_DETECTION>:fire",
+    "<OPEN_VOCABULARY_DETECTION>:smoke"
+  ],
+  "raw_outputs": {
+    "<OD>": {
+      "<OD>": {
+        "bboxes": [
+          [
+            209,
+            215,
+            469,
+            408
+          ],
+          [
+            38,
+            277,
+            250,
+            425
+          ],
+          [
+            293,
+            267,
+            468,
+            408
+          ],
+          [
+            389,
+            233,
+            576,
+            345
+          ],
+          [
+            134,
+            154,
+            289,
+            239
+          ],
+          [
+            673,
+            156,
+            766,
+            238
+          ],
+          [
+            733,
+            140,
+            766,
+            178
+          ],
+          [
+            531,
+            329,
+            557,
+            345
+          ],
+          [
+            442,
+            300,
+            465,
+            314
+          ],
+          [
+            415,
+            292,
+            438,
+            306
+          ]
+        ],
+        "labels": [
+          "truck",
+          "truck",
+          "truck",
+          "truck",
+          "truck",
+          "truck",
+          "truck",
+          "wheel",
+          "wheel",
+          "wheel"
+        ]
+      }
+    },
+    "<MORE_DETAILED_CAPTION>": {
+      "<MORE_DETAILED_CAPTION>": "The image shows an aerial view of a residential area with several fire trucks parked in front of a house. The house appears to be a two-story building with a sloping roof and a chimney. There is a large plume of smoke rising from the roof, indicating that the fire is raging. The ground is covered in snow and there are trees and power lines visible in the background. A group of firefighters can be seen working to extinguish the fire. The image appears to have been taken from a high angle, looking down on the scene."
+    },
+    "<DENSE_REGION_CAPTION>": {
+      "<DENSE_REGION_CAPTION>": {
+        "bboxes": [
+          [
+            209,
+            215,
+            469,
+            408
+          ],
+          [
+            38,
+            277,
+            250,
+            425
+          ],
+          [
+            294,
+            267,
+            469,
+            408
+          ],
+          [
+            389,
+            233,
+            576,
+            345
+          ],
+          [
+            134,
+            154,
+            289,
+            239
+          ],
+          [
+            673,
+            156,
+            766,
+            238
+          ],
+          [
+            733,
+            140,
+            766,
+            177
+          ],
+          [
+            223,
+            323,
+            240,
+            357
+          ],
+          [
+            531,
+            329,
+            557,
+            345
+          ],
+          [
+            365,
+            224,
+            380,
+            251
+          ],
+          [
+            415,
+            292,
+            438,
+            306
+          ],
+          [
+            443,
+            300,
+            465,
+            314
+          ],
+          [
+            236,
+            411,
+            253,
+            425
+          ],
+          [
+            220,
+            220,
+            238,
+            232
+          ]
+        ],
+        "labels": [
+          "firefighters responding to house fire in snowy area",
+          "aerial view of red fire truck in snow",
+          "red fire truck on snowy road",
+          "red fire trucks on snowy street",
+          "fire truck on snow-covered ground",
+          "truck",
+          "truck",
+          "person",
+          "wheel",
+          "person",
+          "wheel",
+          "wheel",
+          "person",
+          "wheel"
+        ]
+      }
+    },
+    "ovd": {
+      "backpack": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              488,
+              162,
+              508,
+              182
+            ]
+          ],
+          "bboxes_labels": [
+            "backpack"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "crowbar": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              38,
+              277,
+              250,
+              425
+            ]
+          ],
+          "bboxes_labels": [
+            "crowbar"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "fire": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              208,
+              214,
+              471,
+              412
+            ],
+            [
+              37,
+              275,
+              252,
+              425
+            ],
+            [
+              389,
+              231,
+              578,
+              349
+            ],
+            [
+              131,
+              152,
+              289,
+              242
+            ]
+          ],
+          "bboxes_labels": [
+            "fire",
+            "fire",
+            "fire",
+            "fire"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "smoke": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              349,
+              0,
+              559,
+              49
+            ]
+          ],
+          "bboxes_labels": [
+            "smoke"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      }
+    }
+  },
+  "created_at": "2026-12-22T12:40:05.563827+00:00"
+}

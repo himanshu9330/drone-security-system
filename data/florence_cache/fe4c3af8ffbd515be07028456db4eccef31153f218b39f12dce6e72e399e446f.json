@@ -1,0 +1,265 @@
+{
+  "key": "fe4c3af8ffbd515be07028456db4eccef31153f218b39f12dce6e72e399e446f",
+  "model_id": "florence-community/Florence-2-base",
+  "model_revision": "main",
+  "config_version": "1",
+  "image_size": [
+    768,
+    426
+  ],
+  "tasks_run": [
+    "<OD>",
+    "<MORE_DETAILED_CAPTION>",
+    "<DENSE_REGION_CAPTION>",
+    "<OPEN_VOCABULARY_DETECTION>:backpack",
+    "<OPEN_VOCABULARY_DETECTION>:crowbar",
+    "<OPEN_VOCABULARY_DETECTION>:fire",
+    "<OPEN_VOCABULARY_DETECTION>:smoke"
+  ],
+  "raw_outputs": {
+    "<OD>": {
+      "<OD>": {
+        "bboxes": [
+          [
+            244,
+            82,
+            600,
+            366
+          ],
+          [
+            21,
+            173,
+            309,
+            413
+          ],
+          [
+            126,
+            0,
+            336,
+            113
+          ],
+          [
+            521,
+            345,
+            557,
+            366
+          ],
+          [
+            598,
+            234,
+            631,
+            252
+          ],
+          [
+            483,
+            190,
+            514,
+            208
+          ],
+          [
+            450,
+            177,
+            478,
+            194
+          ],
+          [
+            248,
+            85,
+            272,
+            102
+          ],
+          [
+            169,
+            56,
+            191,
+            73
+          ]
+        ],
+        "labels": [
+          "truck",
+          "truck",
+          "truck",
+          "wheel",
+          "wheel",
+          "wheel",
+          "wheel",
+          "wheel",
+          "wheel"
+        ]
+      }
+    },
+    "<MORE_DETAILED_CAPTION>": {
+      "<MORE_DETAILED_CAPTION>": "The image shows an aerial view of a snowy area with several fire trucks parked on the side of the road. There are three red fire trucks in the foreground, two of which are parked next to each other, and a white fire truck on the left side. The fire trucks are parked in a parking lot with a building in the background. The ground is covered in snow and there are trees and bushes scattered around. A group of firefighters can be seen working together to extinguish the fire. The image appears to be taken from a high angle, looking down on the scene."
+    },
+    "<DENSE_REGION_CAPTION>": {
+      "<DENSE_REGION_CAPTION>": {
+        "bboxes": [
+          [
+            244,
+            82,
+            600,
+            366
+          ],
+          [
+            21,
+            173,
+            309,
+            413
+          ],
+          [
+            127,
+            0,
+            336,
+            113
+          ],
+          [
+            521,
+            345,
+            557,
+            366
+          ],
+          [
+            598,
+            234,
+            631,
+            252
+          ],
+          [
+            483,
+            190,
+            514,
+            208
+          ],
+          [
+            450,
+            177,
+            478,
+            194
+          ],
+          [
+            248,
+            85,
+            272,
+            102
+          ],
+          [
+            169,
+            56,
+            191,
+            73
+          ]
+        ],
+        "labels": [
+          "firefighters responding to house fire in snowy area",
+          "fire truck with emergency responders in snowy landscape",
+          "firefighters at scene of house fire on snowy street",
+          "wheel",
+          "wheel",
+          "wheel",
+          "wheel",
+          "wheel",
+          "wheel"
+        ]
+      }
+    },
+    "ovd": {
+      "backpack": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              352,
+              400,
+              379,
+              425
+            ]
+          ],
+          "bboxes_labels": [
+            "backpack"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "crowbar": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              243,
+              81,
+              600,
+              370
+            ],
+            [
+              20,
+              171,
+              309,
+              415
+            ],
+            [
+              124,
+              0,
+              336,
+              116
+            ]
+          ],
+          "bboxes_labels": [
+            "crowbar",
+            "crowbar",
+            "crowbar"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "fire": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              244,
+              81,
+              601,
+              371
+            ],
+            [
+              21,
+              171,
+              309,
+              416
+            ],
+            [
+              125,
+              0,
+              336,
+              117
+            ]
+          ],
+          "bboxes_labels": [
+            "fire",
+            "fire",
+            "fire"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "smoke": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              0,
+              2,
+              766,
+              425
+            ]
+          ],
+          "bboxes_labels": [
+            "smoke"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      }
+    }
+  },
+  "created_at": "2026-12-22T12:43:06.253220+00:00"
+}

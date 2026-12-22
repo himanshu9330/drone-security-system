@@ -204,6 +204,7 @@ def video_summary(
     session_id: str,
     llm: Any = None,
     cache_dir: str | Path = "data/vlm_cache",
+    use_cloud_llm: bool = False,
 ) -> str:
     """Generate a single-sentence summary for a session from DB facts with guarded LLM rewrite."""
     facts = _build_facts(conn, session_id)
@@ -220,7 +221,7 @@ def video_summary(
 
     load_env_file(".env")
     api_key = clean_env_value(os.environ.get("OPENROUTER_API_KEY", ""))
-    if llm is None and not api_key:
+    if llm is None and (not use_cloud_llm or not api_key):
         return template
 
     rewritten: Optional[str] = None

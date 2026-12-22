@@ -1,0 +1,84 @@
+{
+  "key": "492916b11320a901db76b799635301caeab07ce70649ac22c2dc43e47c3fb6a0",
+  "model_id": "florence-community/Florence-2-base",
+  "model_revision": "main",
+  "config_version": "1",
+  "image_size": [
+    478,
+    622
+  ],
+  "tasks_run": [
+    "<OD>",
+    "<MORE_DETAILED_CAPTION>"
+  ],
+  "raw_outputs": {
+    "<OD>": {
+      "<OD>": {
+        "bboxes": [
+          [
+            190,
+            298,
+            219,
+            329
+          ],
+          [
+            339,
+            318,
+            361,
+            347
+          ],
+          [
+            448,
+            354,
+            471,
+            373
+          ],
+          [
+            320,
+            320,
+            340,
+            340
+          ],
+          [
+            401,
+            336,
+            422,
+            352
+          ],
+          [
+            378,
+            334,
+            395,
+            352
+          ],
+          [
+            361,
+            330,
+            374,
+            344
+          ],
+          [
+            184,
+            248,
+            242,
+            330
+          ]
+        ],
+        "labels": [
+          "flowerpot",
+          "flowerpot",
+          "flowerpot",
+          "flowerpot",
+          "flowerpot",
+          "flowerpot",
+          "flowerpot",
+          "houseplant"
+        ]
+      }
+    },
+    "<MORE_DETAILED_CAPTION>": {
+      "<MORE_DETAILED_CAPTION>": "The image is a black and white photograph of a garden at night. The garden is located in a backyard with a tiled floor and a wooden fence on the left side. On the right side of the image, there are several potted plants and shrubs scattered around the garden. In the center of the garden, there is a white trash can and a trash can. The trash can is partially submerged in the water and appears to be empty. There is a hose visible in the bottom right corner of the photograph. The background is dark, suggesting that the photo was taken from a distance."
+    }
+  },
+  "created_at": "2026-12-22T12:27:53.259178+00:00"
+}

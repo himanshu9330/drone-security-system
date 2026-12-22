@@ -1,0 +1,63 @@
+{
+  "key": "b81bc7db6f6dae525917b54900e0d307c6a7e01d6a8d322960b92cbc3ab480bc",
+  "model_id": "florence-community/Florence-2-base",
+  "model_revision": "main",
+  "config_version": "1",
+  "image_size": [
+    462,
+    748
+  ],
+  "tasks_run": [
+    "<OD>",
+    "<MORE_DETAILED_CAPTION>"
+  ],
+  "raw_outputs": {
+    "<OD>": {
+      "<OD>": {
+        "bboxes": [
+          [
+            263,
+            425,
+            461,
+            746
+          ],
+          [
+            130,
+            25,
+            181,
+            222
+          ],
+          [
+            211,
+            78,
+            236,
+            164
+          ],
+          [
+            148,
+            104,
+            156,
+            111
+          ],
+          [
+            266,
+            555,
+            288,
+            638
+          ]
+        ],
+        "labels": [
+          "car",
+          "street light",
+          "street light",
+          "street light",
+          "wheel"
+        ]
+      }
+    },
+    "<MORE_DETAILED_CAPTION>": {
+      "<MORE_DETAILED_CAPTION>": "The image is a black and white photograph of a street at night. The street is empty and there are no cars or people visible. On the left side of the image, there is a sidewalk with a few buildings on both sides. The buildings appear to be old and dilapidated, with boarded up windows and boarded up doors. There are street lamps on the sidewalk and a car parked on the right side. The sky is dark and the street is lit up by streetlights. The image appears to be taken from a low angle, looking down the street."
+    }
+  },
+  "created_at": "2026-12-22T12:03:14.169497+00:00"
+}

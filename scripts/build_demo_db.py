@@ -59,6 +59,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Build data/demo.db reproducibly.")
     parser.add_argument("--db", default="data/demo.db", help="Output SQLite DB path")
     parser.add_argument("--video", default="data/videos/footage1.mp4", help="Video path for video_footage1")
+    parser.add_argument("--backend", default="florence", help="VLM backend: florence (default) or openrouter")
+    parser.add_argument("--zones", default="config/zones_footage1_florence.yaml", help="Zones YAML for video")
+    parser.add_argument("--live", action="store_true", help="Run live inference instead of --replay")
     args = parser.parse_args(argv)
 
     db_path = Path(args.db)
@@ -88,13 +91,17 @@ def main(argv: list[str] | None = None) -> int:
 
     video_path = Path(args.video)
     if video_path.exists():
-        v_args = build_video_arg_parser().parse_args([
+        v_argv = [
             "--video", str(video_path),
             "--db", str(db_path),
             "--session-id", "video_footage1",
             "--video-start", "2026-12-10T02:00:00",
-            "--replay",
-        ])
+            "--zones", args.zones,
+            "--backend", args.backend,
+        ]
+        if not args.live:
+            v_argv.append("--replay")
+        v_args = build_video_arg_parser().parse_args(v_argv)
         v_summary = run_video(v_args)
         vid_frames = v_summary.frames_processed
         vid_alerts = sum(v_summary.alerts_by_severity.values())

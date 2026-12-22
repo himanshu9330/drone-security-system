@@ -1,0 +1,85 @@
+{
+  "dataset_id": "florence_eval_40",
+  "groups": [
+    {
+      "group_id": "car_tampering",
+      "session_match": "video_footage1",
+      "expected_alerts": ["vehicle_tampering"],
+      "forbidden_alerts": ["fire_smoke_hazard"],
+      "frames": [
+        {"path": "data/frames/video_footage1/F002.jpg", "frame_id": "F002", "ts": "2026-12-10T02:00:01", "objects": ["person", "car"], "carried": ["backpack"], "posture": "walking", "fire_smoke": false},
+        {"path": "data/frames/video_footage1/F003.jpg", "frame_id": "F003", "ts": "2026-12-10T02:00:02", "objects": ["person", "car"], "carried": ["backpack"], "posture": "crouching", "fire_smoke": false},
+        {"path": "data/frames/video_footage1/F004.jpg", "frame_id": "F004", "ts": "2026-12-10T02:00:03", "objects": ["person", "car"], "carried": ["backpack"], "posture": "crouching", "fire_smoke": false},
+        {"path": "data/frames/video_footage1/F005.jpg", "frame_id": "F005", "ts": "2026-12-10T02:00:04", "objects": ["person", "car"], "carried": ["backpack"], "posture": "crouching", "fire_smoke": false},
+        {"path": "data/frames/video_footage1/F006.jpg", "frame_id": "F006", "ts": "2026-12-10T02:00:05", "objects": ["person", "car"], "carried": ["backpack"], "posture": "crouching", "fire_smoke": false},
+        {"path": "data/frames/video_footage1/F007.jpg", "frame_id": "F007", "ts": "2026-12-10T02:00:06", "objects": ["person", "car"], "carried": ["backpack"], "posture": "crouching", "fire_smoke": false}
+      ]
+    },
+    {
+      "group_id": "normal_night_street",
+      "session_match": "video_footage1",
+      "expected_alerts": [],
+      "forbidden_alerts": ["vehicle_tampering", "fire_smoke_hazard"],
+      "frames": [
+        {"path": "data/frames/video_footage1/F008.jpg", "frame_id": "F008", "ts": "2026-12-10T02:00:07", "objects": ["person", "car"], "carried": ["backpack"], "posture": "walking", "fire_smoke": false},
+        {"path": "data/frames/video_footage1/F009.jpg", "frame_id": "F009", "ts": "2026-12-10T02:00:08", "objects": ["person", "car"], "carried": ["backpack"], "posture": "walking", "fire_smoke": false},
+        {"path": "data/frames/video_footage1/F010.jpg", "frame_id": "F010", "ts": "2026-12-10T02:00:09", "objects": ["person", "car"], "carried": ["backpack"], "posture": "walking", "fire_smoke": false},
+        {"path": "data/frames/video_footage1/F011.jpg", "frame_id": "F011", "ts": "2026-12-10T02:00:10", "objects": ["person", "car"], "carried": ["backpack"], "posture": "walking", "fire_smoke": false},
+        {"path": "data/frames/video_footage1/F012.jpg", "frame_id": "F012", "ts": "2026-12-10T02:00:11", "objects": ["car"], "carried": [], "posture": null, "fire_smoke": false},
+        {"path": "data/frames/video_footage1/F013.jpg", "frame_id": "F013", "ts": "2026-12-10T02:00:12", "objects": ["car"], "carried": [], "posture": null, "fire_smoke": false}
+      ]
+    },
+    {
+      "group_id": "atm_crowbar",
+      "session_match": "video_footage2",
+      "expected_alerts": ["vehicle_tampering"],
+      "forbidden_alerts": ["fire_smoke_hazard"],
+      "frames": [
+        {"path": "data/frames/video_footage2/F005.jpg", "frame_id": "F005", "ts": "2026-12-10T02:00:04", "objects": ["person"], "carried": ["backpack"], "posture": "standing", "fire_smoke": false},
+        {"path": "data/frames/video_footage2/F006.jpg", "frame_id": "F006", "ts": "2026-12-10T02:00:05", "objects": ["person"], "carried": ["backpack"], "posture": "standing", "fire_smoke": false},
+        {"path": "data/frames/video_footage2/F007.jpg", "frame_id": "F007", "ts": "2026-12-10T02:00:06", "objects": ["person"], "carried": ["backpack"], "posture": "standing", "fire_smoke": false},
+        {"path": "data/frames/video_footage2/F008.jpg", "frame_id": "F008", "ts": "2026-12-10T02:00:07", "objects": ["person"], "carried": ["backpack", "crowbar"], "posture": "crouching", "fire_smoke": false},
+        {"path": "data/frames/video_footage2/F009.jpg", "frame_id": "F009", "ts": "2026-12-10T02:00:08", "objects": ["person"], "carried": ["backpack", "crowbar"], "posture": "standing", "fire_smoke": false},
+        {"path": "data/frames/video_footage2/F010.jpg", "frame_id": "F010", "ts": "2026-12-10T02:00:09", "objects": ["person"], "carried": ["backpack", "crowbar"], "posture": "standing", "fire_smoke": false},
+        {"path": "data/frames/video_footage2/F011.jpg", "frame_id": "F011", "ts": "2026-12-10T02:00:10", "objects": ["person"], "carried": ["backpack"], "posture": "standing", "fire_smoke": false},
+        {"path": "data/frames/video_footage2/F012.jpg", "frame_id": "F012", "ts": "2026-12-10T02:00:11", "objects": ["person"], "carried": ["backpack"], "posture": "standing", "fire_smoke": false}
+      ]
+    },
+    {
+      "group_id": "house_intruder_and_empty",
+      "session_match": "video_footage4",
+      "expected_alerts": ["night_person"],
+      "forbidden_alerts": ["vehicle_tampering", "fire_smoke_hazard"],
+      "frames": [
+        {"path": "data/frames/video_footage4/F001.jpg", "frame_id": "F001", "ts": "2026-12-10T02:00:00", "objects": [], "carried": [], "posture": null, "fire_smoke": false},
+        {"path": "data/frames/video_footage4/F002.jpg", "frame_id": "F002", "ts": "2026-12-10T02:00:01", "objects": [], "carried": [], "posture": null, "fire_smoke": false},
+        {"path": "data/frames/video_footage4/F003.jpg", "frame_id": "F003", "ts": "2026-12-10T02:00:02", "objects": [], "carried": [], "posture": null, "fire_smoke": false},
+        {"path": "data/frames/video_footage4/F004.jpg", "frame_id": "F004", "ts": "2026-12-10T02:00:03", "objects": [], "carried": [], "posture": null, "fire_smoke": false},
+        {"path": "data/frames/video_footage4/F005.jpg", "frame_id": "F005", "ts": "2026-12-10T02:00:04", "objects": [], "carried": [], "posture": null, "fire_smoke": false},
+        {"path": "data/frames/video_footage4/F006.jpg", "frame_id": "F006", "ts": "2026-12-10T02:00:05", "objects": [], "carried": [], "posture": null, "fire_smoke": false},
+        {"path": "data/frames/video_footage4/F012.jpg", "frame_id": "F012", "ts": "2026-12-10T02:00:11", "objects": ["person", "bicycle"], "carried": [], "posture": "running", "fire_smoke": false},
+        {"path": "data/frames/video_footage4/F013.jpg", "frame_id": "F013", "ts": "2026-12-10T02:00:12", "objects": ["person", "bicycle"], "carried": [], "posture": "running", "fire_smoke": false},
+        {"path": "data/frames/video_footage4/F014.jpg", "frame_id": "F014", "ts": "2026-12-10T02:00:13", "objects": ["person", "bicycle"], "carried": [], "posture": "running", "fire_smoke": false},
+        {"path": "data/frames/video_footage4/F015.jpg", "frame_id": "F015", "ts": "2026-12-10T02:00:14", "objects": ["person", "bicycle"], "carried": [], "posture": "running", "fire_smoke": false},
+        {"path": "data/frames/video_footage4/F016.jpg", "frame_id": "F016", "ts": "2026-12-10T02:00:15", "objects": ["person", "bicycle"], "carried": [], "posture": "running", "fire_smoke": false},
+        {"path": "data/frames/video_footage4/F017.jpg", "frame_id": "F017", "ts": "2026-12-10T02:00:16", "objects": ["person", "bicycle"], "carried": [], "posture": "running", "fire_smoke": false}
+      ]
+    },
+    {
+      "group_id": "fire_scene",
+      "session_match": null,
+      "expected_alerts": ["fire_smoke_hazard"],
+      "forbidden_alerts": ["vehicle_tampering"],
+      "frames": [
+        {"path": "data/eval_frames/fire/F001.jpg", "frame_id": "F001", "ts": "2026-12-10T12:00:00", "objects": ["truck", "person"], "carried": [], "posture": "standing", "fire_smoke": true},
+        {"path": "data/eval_frames/fire/F002.jpg", "frame_id": "F002", "ts": "2026-12-10T12:00:02", "objects": ["truck", "person"], "carried": [], "posture": "standing", "fire_smoke": true},
+        {"path": "data/eval_frames/fire/F003.jpg", "frame_id": "F003", "ts": "2026-12-10T12:00:04", "objects": ["truck", "person"], "carried": [], "posture": "standing", "fire_smoke": true},
+        {"path": "data/eval_frames/fire/F004.jpg", "frame_id": "F004", "ts": "2026-12-10T12:00:06", "objects": ["truck", "person"], "carried": [], "posture": "standing", "fire_smoke": true},
+        {"path": "data/eval_frames/fire/F005.jpg", "frame_id": "F005", "ts": "2026-12-10T12:00:08", "objects": ["truck", "person"], "carried": [], "posture": "standing", "fire_smoke": false},
+        {"path": "data/eval_frames/fire/F006.jpg", "frame_id": "F006", "ts": "2026-12-10T12:00:10", "objects": ["truck", "person"], "carried": [], "posture": "standing", "fire_smoke": false},
+        {"path": "data/eval_frames/fire/F007.jpg", "frame_id": "F007", "ts": "2026-12-10T12:00:12", "objects": ["truck", "person"], "carried": [], "posture": "standing", "fire_smoke": false},
+        {"path": "data/eval_frames/fire/F008.jpg", "frame_id": "F008", "ts": "2026-12-10T12:00:14", "objects": ["truck", "person"], "carried": [], "posture": "standing", "fire_smoke": false}
+      ]
+    }
+  ]
+}

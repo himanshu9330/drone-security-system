@@ -17,7 +17,7 @@ from droneguard.db import connect, init_schema
 from droneguard.pipeline import process_observations
 from droneguard.text_parser import parse_scenario
 from droneguard.video.jobs import VideoJob, cancel_job, get_job, start_video_job
-from droneguard.video.vlm import clean_env_value, load_env_file
+from droneguard.video.vlm import clean_env_value, florence_available, load_env_file
 from ui.native import fmt_duration, md_safe
 
 
@@ -135,9 +135,18 @@ def render_upload_expander() -> None:
 
         load_env_file(".env")
         has_cv2 = _cv2_available()
-        has_key = bool(
-            clean_env_value(os.environ.get("OPENROUTER_API_KEY", ""))
-            or clean_env_value(os.environ.get("GEMINI_API_KEY", ""))
+        backend = clean_env_value(os.environ.get("VLM_BACKEND", "florence")).lower() or "florence"
+        florence_installed, florence_cached = florence_available()
+        has_florence = florence_installed or florence_cached
+        if backend == "florence" and not florence_installed:
+            st.caption("Live video upload requires local Florence-2 (torch + transformers). Streamlit Cloud serves the prebuilt demo DB.")
+        has_key = (
+            has_florence
+            if backend == "florence"
+            else bool(
+                clean_env_value(os.environ.get("OPENROUTER_API_KEY", ""))
+                or clean_env_value(os.environ.get("GEMINI_API_KEY", ""))
+            )
         )
         uploaded_vid = st.file_uploader(
             "Video (mp4, mov, avi · max 60 s / 50 MB)",
@@ -151,7 +160,7 @@ def render_upload_expander() -> None:
             index=1 if has_key else 0,
             horizontal=True,
             key="ingest_vid_mode",
-            help="Quick: local motion heuristic. Detailed: OpenRouter vision model.",
+            help="Quick: local motion heuristic. Detailed: local Florence-2 (or configured VLM).",
         )
         vid_sid = st.text_input("Session name (optional)", value="", placeholder="Auto from video filename", key="ingest_vid_sid")
         if st.button(

@@ -1,0 +1,38 @@
+model_id: "florence-community/Florence-2-base"
+model_revision: "main"
+config_version: "1"
+device: "auto"
+num_beams: 3
+max_new_tokens: 1024
+cache_dir: "data/florence_cache"
+
+always_tasks:
+  - "<OD>"
+  - "<MORE_DETAILED_CAPTION>"
+
+trigger_tasks:
+  - "<DENSE_REGION_CAPTION>"
+  - "<OPEN_VOCABULARY_DETECTION>"
+
+ovd_targets:
+  - "backpack"
+  - "crowbar"
+  - "fire"
+  - "smoke"
+
+trigger_person_labels:
+  - "person"
+  - "man"
+  - "woman"
+
+trigger_caption_keywords:
+  - "fire"
+  - "smoke"
+  - "flame"
+  - "burning"
+  - "crowbar"
+  - "pry"
+  - "weapon"
+  - "tool"
+  - "backpack"
+  - "bag"

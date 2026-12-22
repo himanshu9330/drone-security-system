@@ -1,0 +1,307 @@
+{
+  "key": "910697b6f4fff84c392cd212ae1779e70d10fd6cba05e30816a307d004bdd554",
+  "model_id": "florence-community/Florence-2-base",
+  "model_revision": "main",
+  "config_version": "1",
+  "image_size": [
+    768,
+    426
+  ],
+  "tasks_run": [
+    "<OD>",
+    "<MORE_DETAILED_CAPTION>",
+    "<DENSE_REGION_CAPTION>",
+    "<OPEN_VOCABULARY_DETECTION>:backpack",
+    "<OPEN_VOCABULARY_DETECTION>:crowbar",
+    "<OPEN_VOCABULARY_DETECTION>:fire",
+    "<OPEN_VOCABULARY_DETECTION>:smoke"
+  ],
+  "raw_outputs": {
+    "<OD>": {
+      "<OD>": {
+        "bboxes": [
+          [
+            187,
+            51,
+            600,
+            324
+          ],
+          [
+            0,
+            149,
+            247,
+            378
+          ],
+          [
+            299,
+            136,
+            531,
+            324
+          ],
+          [
+            73,
+            0,
+            283,
+            76
+          ],
+          [
+            536,
+            196,
+            568,
+            213
+          ],
+          [
+            429,
+            156,
+            456,
+            173
+          ],
+          [
+            397,
+            145,
+            423,
+            161
+          ],
+          [
+            195,
+            57,
+            219,
+            74
+          ]
+        ],
+        "labels": [
+          "truck",
+          "truck",
+          "truck",
+          "truck",
+          "wheel",
+          "wheel",
+          "wheel",
+          "wheel"
+        ]
+      }
+    },
+    "<MORE_DETAILED_CAPTION>": {
+      "<MORE_DETAILED_CAPTION>": "The image shows an aerial view of a snowy area with several fire trucks parked on the side of the road. There are several red and white fire trucks with yellow helmets on, parked next to each other. A group of firefighters can be seen gathered around the trucks, working to extinguish a fire. The ground is covered in snow and there is a building visible in the background. The image appears to be taken from a high angle, looking down on the scene."
+    },
+    "<DENSE_REGION_CAPTION>": {
+      "<DENSE_REGION_CAPTION>": {
+        "bboxes": [
+          [
+            187,
+            51,
+            599,
+            324
+          ],
+          [
+            188,
+            51,
+            600,
+            215
+          ],
+          [
+            0,
+            150,
+            247,
+            378
+          ],
+          [
+            72,
+            0,
+            283,
+            76
+          ],
+          [
+            260,
+            329,
+            297,
+            368
+          ],
+          [
+            249,
+            215,
+            282,
+            259
+          ],
+          [
+            504,
+            336,
+            537,
+            374
+          ],
+          [
+            203,
+            243,
+            234,
+            279
+          ],
+          [
+            238,
+            367,
+            274,
+            399
+          ],
+          [
+            262,
+            261,
+            296,
+            294
+          ],
+          [
+            296,
+            206,
+            322,
+            247
+          ],
+          [
+            233,
+            262,
+            262,
+            298
+          ],
+          [
+            205,
+            334,
+            233,
+            369
+          ],
+          [
+            230,
+            402,
+            260,
+            425
+          ],
+          [
+            537,
+            196,
+            568,
+            213
+          ],
+          [
+            307,
+            158,
+            323,
+            182
+          ],
+          [
+            429,
+            157,
+            455,
+            173
+          ],
+          [
+            397,
+            145,
+            422,
+            162
+          ],
+          [
+            196,
+            58,
+            219,
+            74
+          ],
+          [
+            114,
+            29,
+            136,
+            46
+          ]
+        ],
+        "labels": [
+          "firefighters at scene of house fire in snowy parking lot",
+          "fire truck accident in snowy area",
+          "fire truck with emergency responders in snow",
+          "fire truck responding to house fire",
+          "person",
+          "person",
+          "person",
+          "person",
+          "person",
+          "person",
+          "person",
+          "person",
+          "person",
+          "person",
+          "wheel",
+          "person",
+          "wheel",
+          "wheel",
+          "wheel",
+          "wheel"
+        ]
+      }
+    },
+    "ovd": {
+      "backpack": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              261,
+              332,
+              275,
+              346
+            ]
+          ],
+          "bboxes_labels": [
+            "backpack"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "crowbar": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              0,
+              149,
+              248,
+              378
+            ]
+          ],
+          "bboxes_labels": [
+            "crowbar"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "fire": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              0,
+              0,
+              766,
+              425
+            ]
+          ],
+          "bboxes_labels": [
+            "fire"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "smoke": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              0,
+              0,
+              766,
+              425
+            ]
+          ],
+          "bboxes_labels": [
+            "smoke"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      }
+    }
+  },
+  "created_at": "2026-12-22T12:42:03.351105+00:00"
+}

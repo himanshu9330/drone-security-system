@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import re
 from typing import Any, Callable, Optional
 
 from droneguard.config import RulesConfig, ZonesConfig
@@ -164,20 +165,25 @@ def eval_fire_smoke_hazard(
     return []
 
 
+def _has_word(text: str, words: tuple[str, ...]) -> bool:
+    return any(re.search(rf"\b{re.escape(w)}\b", text) for w in words)
+
+
 def _tampering_signals(obj: ObservedObject) -> tuple[bool, bool, bool]:
     """Return (is_tampering, mentions_door, is_property_atm) from structured object interaction/posture/tools."""
     inter = (obj.interacting_with or "").strip().lower()
     contact = (obj.body_part_contact or "").strip().lower()
     items = " ".join(obj.carried_items).lower()
     desc = (obj.description or "").strip().lower()
-    combined = f"{inter} {contact} {items} {desc}".strip()
-    mentions_door = any(k in f"{inter} {contact}" for k in ("door", "handle", "window", "trunk"))
-    mentions_vehicle = mentions_door or any(k in f"{inter} {contact}" for k in ("car", "vehicle", "truck"))
-    crouching = (obj.posture or "").strip().lower() in {"crouching", "kneeling"} or (
-        (obj.activity or "").strip().lower() == "crouching"
+    ic_blob = f"{inter} {contact}".strip()
+    combined = f"{ic_blob} {items} {desc}".strip()
+    mentions_door = _has_word(ic_blob, ("door", "handle", "window", "trunk", "car_door", "hand_on_door"))
+    mentions_vehicle = mentions_door or _has_word(ic_blob, ("car", "vehicle", "truck"))
+    crouching = (obj.posture or "").strip().lower() in {"crouching", "kneeling", "bending"} or (
+        (obj.activity or "").strip().lower() in {"crouching", "bending"}
     )
-    property_tamper = any(
-        k in combined for k in ("crowbar", "pry", "atm", "safe", "kiosk", "bolt_cutter", "bolt cutter")
+    property_tamper = _has_word(
+        combined, ("crowbar", "pry", "prying", "atm", "safe", "kiosk", "bolt_cutter", "bolt cutter")
     )
     is_tampering = bool(property_tamper or (obj.adjacent_to_vehicle and (mentions_vehicle or crouching)))
     return is_tampering, mentions_door, property_tamper
@@ -232,6 +238,7 @@ def eval_person_near_vehicle(
                 "fired_tampering": False,
                 "zone": obj.zone,
                 "tampering": is_tamper,
+                "tamper_frames": 1 if is_tamper else 0,
                 "door": has_door,
                 "prop": is_prop,
                 "crouching": (obj.posture or obj.activity or "").lower() in {"crouching", "kneeling"},
@@ -245,6 +252,8 @@ def eval_person_near_vehicle(
             if obs.frame_id not in ep["frame_ids"]:
                 ep["frame_ids"].append(obs.frame_id)
             ep["tampering"] = ep["tampering"] or is_tamper
+            if is_tamper:
+                ep["tamper_frames"] = int(ep.get("tamper_frames", 0)) + 1
             ep["door"] = ep["door"] or has_door
             ep["prop"] = ep.get("prop", False) or is_prop
             if (obj.posture or obj.activity or "").lower() in {"crouching", "kneeling"}:
@@ -253,7 +262,12 @@ def eval_person_near_vehicle(
                 ep["subject"] = subject
 
         dwell = seconds_between(ep["first_ts"], ep["last_ts"])
-        if ep["tampering"] and dwell >= pv_cfg.dwell_seconds and not ep["fired_tampering"]:
+        if (
+            ep["tampering"]
+            and int(ep.get("tamper_frames", 0)) >= 2
+            and dwell >= pv_cfg.dwell_seconds
+            and not ep["fired_tampering"]
+        ):
             ep["fired_tampering"] = True
             ep["fired"] = True
             z_disp = zone_display_name(ep["zone"], zones_cfg)

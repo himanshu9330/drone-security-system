@@ -1,0 +1,265 @@
+{
+  "key": "3cbfbd45cec0663b278919aff3b0ffb8c28371ca4c067212c16788677477702b",
+  "model_id": "florence-community/Florence-2-base",
+  "model_revision": "main",
+  "config_version": "1",
+  "image_size": [
+    768,
+    426
+  ],
+  "tasks_run": [
+    "<OD>",
+    "<MORE_DETAILED_CAPTION>",
+    "<DENSE_REGION_CAPTION>",
+    "<OPEN_VOCABULARY_DETECTION>:backpack",
+    "<OPEN_VOCABULARY_DETECTION>:crowbar",
+    "<OPEN_VOCABULARY_DETECTION>:fire",
+    "<OPEN_VOCABULARY_DETECTION>:smoke"
+  ],
+  "raw_outputs": {
+    "<OD>": {
+      "<OD>": {
+        "bboxes": [
+          [
+            207,
+            223,
+            465,
+            414
+          ],
+          [
+            40,
+            288,
+            249,
+            425
+          ],
+          [
+            507,
+            275,
+            729,
+            399
+          ],
+          [
+            131,
+            163,
+            286,
+            247
+          ],
+          [
+            663,
+            162,
+            766,
+            244
+          ],
+          [
+            674,
+            381,
+            707,
+            398
+          ],
+          [
+            538,
+            340,
+            566,
+            355
+          ],
+          [
+            571,
+            350,
+            597,
+            365
+          ],
+          [
+            219,
+            228,
+            237,
+            241
+          ],
+          [
+            159,
+            210,
+            177,
+            222
+          ],
+          [
+            693,
+            222,
+            708,
+            231
+          ],
+          [
+            679,
+            217,
+            693,
+            225
+          ]
+        ],
+        "labels": [
+          "truck",
+          "truck",
+          "truck",
+          "truck",
+          "truck",
+          "wheel",
+          "wheel",
+          "wheel",
+          "wheel",
+          "wheel",
+          "wheel",
+          "wheel"
+        ]
+      }
+    },
+    "<MORE_DETAILED_CAPTION>": {
+      "<MORE_DETAILED_CAPTION>": "The image shows an aerial view of a snowy landscape with several fire trucks parked in front of a house. The house appears to be a two-story building with a sloping roof and a chimney. There is a large plume of smoke rising from the roof, indicating that the fire is raging. The sky is overcast and there are trees and power lines visible in the background. A group of firefighters can be seen working to extinguish the fire. The ground is covered in snow and there is a fence surrounding the house."
+    },
+    "<DENSE_REGION_CAPTION>": {
+      "<DENSE_REGION_CAPTION>": {
+        "bboxes": [
+          [
+            207,
+            223,
+            465,
+            414
+          ],
+          [
+            39,
+            288,
+            248,
+            425
+          ],
+          [
+            507,
+            275,
+            728,
+            399
+          ],
+          [
+            131,
+            163,
+            285,
+            247
+          ],
+          [
+            662,
+            162,
+            766,
+            248
+          ],
+          [
+            405,
+            251,
+            424,
+            280
+          ]
+        ],
+        "labels": [
+          "firefighters at scene of house fire in snowy area",
+          "aerial view of red fire truck in snow",
+          "Spartan Fire Department truck on snowy road",
+          "fire truck on snow-covered ground",
+          "truck",
+          "person"
+        ]
+      }
+    },
+    "ovd": {
+      "backpack": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              482,
+              168,
+              504,
+              188
+            ]
+          ],
+          "bboxes_labels": [
+            "backpack"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "crowbar": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              206,
+              222,
+              465,
+              417
+            ],
+            [
+              504,
+              272,
+              729,
+              403
+            ],
+            [
+              129,
+              161,
+              286,
+              250
+            ]
+          ],
+          "bboxes_labels": [
+            "crowbar",
+            "crowbar",
+            "crowbar"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "fire": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              206,
+              222,
+              465,
+              418
+            ],
+            [
+              505,
+              273,
+              729,
+              403
+            ],
+            [
+              129,
+              161,
+              286,
+              251
+            ]
+          ],
+          "bboxes_labels": [
+            "fire",
+            "fire",
+            "fire"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "smoke": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              331,
+              0,
+              512,
+              49
+            ]
+          ],
+          "bboxes_labels": [
+            "smoke"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      }
+    }
+  },
+  "created_at": "2026-12-22T12:39:05.078753+00:00"
+}

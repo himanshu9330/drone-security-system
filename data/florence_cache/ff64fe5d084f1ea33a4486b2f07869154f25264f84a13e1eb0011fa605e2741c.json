@@ -1,0 +1,181 @@
+{
+  "key": "ff64fe5d084f1ea33a4486b2f07869154f25264f84a13e1eb0011fa605e2741c",
+  "model_id": "florence-community/Florence-2-base",
+  "model_revision": "main",
+  "config_version": "1",
+  "image_size": [
+    462,
+    748
+  ],
+  "tasks_run": [
+    "<OD>",
+    "<MORE_DETAILED_CAPTION>",
+    "<DENSE_REGION_CAPTION>",
+    "<OPEN_VOCABULARY_DETECTION>:backpack",
+    "<OPEN_VOCABULARY_DETECTION>:crowbar",
+    "<OPEN_VOCABULARY_DETECTION>:fire",
+    "<OPEN_VOCABULARY_DETECTION>:smoke"
+  ],
+  "raw_outputs": {
+    "<OD>": {
+      "<OD>": {
+        "bboxes": [
+          [
+            173,
+            507,
+            283,
+            631
+          ],
+          [
+            265,
+            425,
+            461,
+            746
+          ],
+          [
+            172,
+            485,
+            303,
+            684
+          ],
+          [
+            130,
+            24,
+            181,
+            222
+          ],
+          [
+            212,
+            78,
+            235,
+            164
+          ]
+        ],
+        "labels": [
+          "backpack",
+          "car",
+          "person",
+          "street light",
+          "street light"
+        ]
+      }
+    },
+    "<MORE_DETAILED_CAPTION>": {
+      "<MORE_DETAILED_CAPTION>": "The image is a black and white photograph of a street at night. The street is lined with buildings on both sides and there are street lamps on the left and right sides of the street. In the center of the image, there is a car parked on the side of the road with its door open. A person's shadow can be seen on the ground next to the car. The sky is dark and the street appears to be empty."
+    },
+    "<DENSE_REGION_CAPTION>": {
+      "<DENSE_REGION_CAPTION>": {
+        "bboxes": [
+          [
+            264,
+            425,
+            461,
+            746
+          ],
+          [
+            172,
+            485,
+            303,
+            684
+          ],
+          [
+            130,
+            24,
+            181,
+            222
+          ],
+          [
+            212,
+            78,
+            235,
+            164
+          ],
+          [
+            143,
+            167,
+            156,
+            204
+          ]
+        ],
+        "labels": [
+          "black and white photo of car with hood open at night",
+          "black bear in dark room with hood covering face",
+          "street light",
+          "street light",
+          "fire hydrant"
+        ]
+      }
+    },
+    "ovd": {
+      "backpack": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              173,
+              507,
+              285,
+              631
+            ]
+          ],
+          "bboxes_labels": [
+            "backpack"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "crowbar": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              172,
+              485,
+              301,
+              632
+            ]
+          ],
+          "bboxes_labels": [
+            "crowbar"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "fire": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              141,
+              164,
+              162,
+              209
+            ]
+          ],
+          "bboxes_labels": [
+            "fire"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "smoke": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              171,
+              117,
+              192,
+              152
+            ]
+          ],
+          "bboxes_labels": [
+            "smoke"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      }
+    }
+  },
+  "created_at": "2026-12-22T11:43:20.547501+00:00"
+}

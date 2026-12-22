@@ -1,0 +1,153 @@
+{
+  "key": "4229c0ac669504b0f0d8ae40a1d67279f4614ca9700f8646f9d80c960d990d93",
+  "model_id": "florence-community/Florence-2-base",
+  "model_revision": "main",
+  "config_version": "1",
+  "image_size": [
+    478,
+    622
+  ],
+  "tasks_run": [
+    "<OD>",
+    "<MORE_DETAILED_CAPTION>",
+    "<DENSE_REGION_CAPTION>",
+    "<OPEN_VOCABULARY_DETECTION>:backpack",
+    "<OPEN_VOCABULARY_DETECTION>:crowbar",
+    "<OPEN_VOCABULARY_DETECTION>:fire",
+    "<OPEN_VOCABULARY_DETECTION>:smoke"
+  ],
+  "raw_outputs": {
+    "<OD>": {
+      "<OD>": {
+        "bboxes": [
+          [
+            63,
+            324,
+            83,
+            342
+          ],
+          [
+            205,
+            269,
+            261,
+            331
+          ],
+          [
+            18,
+            219,
+            88,
+            341
+          ]
+        ],
+        "labels": [
+          "footwear",
+          "houseplant",
+          "person"
+        ]
+      }
+    },
+    "<MORE_DETAILED_CAPTION>": {
+      "<MORE_DETAILED_CAPTION>": "The image is a black and white aerial view of a backyard at night. The backyard appears to be empty, with no furniture or decorations visible. There are several potted plants and trees scattered throughout the yard, and a white trash can can be seen on the right side of the image. A person is walking on a tiled floor, and there is a fence on the left side. The image is taken from a low angle, looking down on the backyard."
+    },
+    "<DENSE_REGION_CAPTION>": {
+      "<DENSE_REGION_CAPTION>": {
+        "bboxes": [
+          [
+            18,
+            219,
+            88,
+            341
+          ],
+          [
+            63,
+            324,
+            83,
+            342
+          ]
+        ],
+        "labels": [
+          "person",
+          "footwear"
+        ]
+      }
+    },
+    "ovd": {
+      "backpack": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              35,
+              238,
+              58,
+              259
+            ]
+          ],
+          "bboxes_labels": [
+            "backpack"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "crowbar": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              288,
+              428,
+              477,
+              621
+            ],
+            [
+              16,
+              218,
+              93,
+              344
+            ]
+          ],
+          "bboxes_labels": [
+            "crowbar",
+            "crowbar"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "fire": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              0,
+              0,
+              477,
+              621
+            ]
+          ],
+          "bboxes_labels": [
+            "fire"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      },
+      "smoke": {
+        "<OPEN_VOCABULARY_DETECTION>": {
+          "bboxes": [
+            [
+              0,
+              0,
+              477,
+              621
+            ]
+          ],
+          "bboxes_labels": [
+            "smoke"
+          ],
+          "polygons": [],
+          "polygons_labels": []
+        }
+      }
+    }
+  },
+  "created_at": "2026-12-22T12:33:22.475592+00:00"
+}

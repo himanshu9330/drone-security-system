@@ -134,8 +134,10 @@ def create_app(
         state_db=state_db,
     )
 
-    frontend_origin = os.environ.get("FRONTEND_ORIGIN", "http://localhost:3000").strip()
-    allowed_origins = sorted({frontend_origin, "http://localhost:3000", "http://127.0.0.1:3000"})
+    raw_origins = os.environ.get("FRONTEND_ORIGIN", "http://localhost:3000")
+    extra_origins = [o.strip().rstrip("/") for o in raw_origins.split(",") if o.strip()]
+    allowed_origins = sorted({*extra_origins, "http://localhost:3000", "http://127.0.0.1:3000"})
+    is_https_origin = any(o.startswith("https://") for o in extra_origins)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=allowed_origins,
@@ -156,7 +158,8 @@ def create_app(
                 key=_COOKIE_NAME,
                 value=vid,
                 httponly=True,
-                samesite="lax",
+                samesite="none" if is_https_origin else "lax",
+                secure=is_https_origin,
                 path="/",
                 max_age=60 * 60 * 24 * 365,
             )

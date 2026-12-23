@@ -8,3 +8,4 @@ opencv-python-headless>=4.8,<5
 fastapi>=0.104,<1
 uvicorn>=0.24,<1
 python-multipart>=0.0.6,<1
+pillow>=10,<13
